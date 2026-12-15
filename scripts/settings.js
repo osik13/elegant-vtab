@@ -1,15 +1,9 @@
 import { DEFAULT_OPACITY, DEFAULT_THEME } from './constants.js';
-import { 
-  settings, updateSettings, notifyStateChanged, 
-  groups, todoGroup, notes, searchBar,
-  getNextGroupId, setNextGroupId,
-  getNextBookmarkId, setNextBookmarkId,
-  getNextTaskId, setNextTaskId,
-  getNextNoteId, setNextNoteId
-} from './state.js';
-import { saveSettings, saveGroups, saveTodo, saveNotes } from './storage.js';
-import { getWidgets } from './widgets.js';
-import { getBackgroundSettings } from './backgrounds.js';
+import { settings } from './state.js';
+import { saveNotes, saveSettings } from './storage.js';
+import { cancelPendingNoteSave } from './noteManager.js';
+import { cancelPendingWidgetSave, saveWidgets } from './widgets.js';
+import { BACKUP_VERSION, captureWorkspace, parseBackup, saveImportedBackup } from './backup.js';
 
 export function applyTheme() {
   if (settings.theme === 'warm-light') settings.theme = 'midnight';
@@ -68,33 +62,34 @@ export function initSettings() {
 
   exportBtn.addEventListener('click', exportData);
   importBtn.addEventListener('click', () => importFileInput.click());
-  importFileInput.addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (evt) => importData(evt.target.result);
-    reader.readAsText(file);
+  importFileInput.addEventListener('change', async () => {
+    const file = importFileInput.files[0];
     importFileInput.value = '';
+    if (!file || importBtn.disabled) return;
+    importBtn.disabled = true;
+    try {
+      const backup = parseBackup(await file.text());
+      if (backup.full && !confirm('Восстановить рабочее пространство из копии? Текущие группы, заметки, виджеты и настройки будут заменены.')) return;
+      const hadNoteSave = cancelPendingNoteSave();
+      const hadWidgetSave = cancelPendingWidgetSave();
+      try {
+        await saveImportedBackup(backup);
+      } catch (error) {
+        if (hadNoteSave) saveNotes();
+        if (hadWidgetSave) saveWidgets();
+        throw error;
+      }
+    } catch (error) {
+      alert(`Ошибка импорта. ${error.message}`);
+    } finally {
+      importBtn.disabled = false;
+    }
   });
 }
 
 function exportData() {
   const exportedAt = new Date().toISOString();
-  const backup = {
-    version: '2.2',
-    exportedAt,
-    groups,
-    notes,
-    todoGroup,
-    widgets: getWidgets(),
-    searchBar,
-    settings,
-    background: getBackgroundSettings(),
-    nextGroupId: getNextGroupId(),
-    nextBookmarkId: getNextBookmarkId(),
-    nextNoteId: getNextNoteId(),
-    nextTaskId: getNextTaskId()
-  };
+  const backup = { version: BACKUP_VERSION, exportedAt, ...captureWorkspace() };
   const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -102,72 +97,4 @@ function exportData() {
   link.download = `newtab_backup_${exportedAt.slice(0, 19).replaceAll(':', '-')}.json`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-function importData(jsonStr) {
-  try {
-    const imported = JSON.parse(jsonStr);
-    if (imported.groups && Array.isArray(imported.groups)) {
-      imported.groups.forEach(g => {
-        const newId = getNextGroupId();
-        setNextGroupId(newId + 1);
-        const newGroup = {
-          ...g,
-          id: newId,
-          bookmarks: g.bookmarks.map(b => {
-            const newBmId = getNextBookmarkId();
-            setNextBookmarkId(newBmId + 1);
-            return { ...b, id: newBmId };
-          })
-        };
-        groups.push(newGroup);
-      });
-    }
-    if (imported.notes && Array.isArray(imported.notes)) {
-      imported.notes.forEach(n => {
-        const newId = getNextNoteId();
-        setNextNoteId(newId + 1);
-        const newNote = {
-          ...n,
-          id: newId
-        };
-        notes.push(newNote);
-      });
-    }
-    if (imported.todoGroup && imported.todoGroup.tasks) {
-      imported.todoGroup.tasks.forEach(task => {
-        const newTaskId = getNextTaskId();
-        setNextTaskId(newTaskId + 1);
-        todoGroup.tasks.push({
-          id: newTaskId,
-          text: task.text,
-          done: task.done || false
-        });
-      });
-    }
-    // Импортируем настройки, если есть
-    if (imported.settings) {
-      updateSettings(imported.settings);
-    }
-    // Обновляем счётчики, если импортированные значения больше текущих
-    if (imported.nextGroupId && imported.nextGroupId > getNextGroupId()) {
-      setNextGroupId(imported.nextGroupId);
-    }
-    if (imported.nextBookmarkId && imported.nextBookmarkId > getNextBookmarkId()) {
-      setNextBookmarkId(imported.nextBookmarkId);
-    }
-    if (imported.nextNoteId && imported.nextNoteId > getNextNoteId()) {
-      setNextNoteId(imported.nextNoteId);
-    }
-    if (imported.nextTaskId && imported.nextTaskId > getNextTaskId()) {
-      setNextTaskId(imported.nextTaskId);
-    }
-    saveGroups();
-    saveNotes();
-    saveTodo();
-    notifyStateChanged();
-    alert("Данные успешно добавлены!");
-  } catch(err) {
-    alert("Ошибка при импорте: " + err.message);
-  }
 }

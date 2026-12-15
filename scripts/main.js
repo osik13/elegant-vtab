@@ -3,13 +3,15 @@ import { initParticles } from './particles.js';
 import { applyObjectOpacity, applyTheme, initSettings } from './settings.js';
 import { initSearch } from './search.js';
 import { initUndo } from './undo.js';
-import { groups, subscribe } from './state.js';
+import { subscribe } from './state.js';
 import { renderAllGroups, renderAllNotes, attachGlobalEventHandlers, renderSearchBar } from './ui.js';
 import { initModals } from './modals.js';
-import { initWidgets } from './widgets.js';
+import { cancelPendingWidgetSave, initWidgets } from './widgets.js';
 import { initContextMenu } from './contextMenu.js';
 import { initBackgrounds } from './backgrounds.js';
 import { scheduleContentFit } from './contentFit.js';
+import { STORAGE_KEYS } from './constants.js';
+import { cancelPendingNoteSave } from './noteManager.js';
 
 function fullRender() {
   applyTheme();
@@ -30,7 +32,13 @@ function initParallax() {
 }
 
 async function init() {
-  await loadAllData();
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local' || !changes[STORAGE_KEYS.BACKUP_IMPORT]) return;
+    cancelPendingNoteSave();
+    cancelPendingWidgetSave();
+    window.location.reload();
+  });
+  const hasSavedWorkspace = await loadAllData();
   initParticles();
   initSearch();
   initSettings();
@@ -45,7 +53,7 @@ async function init() {
   window.addEventListener('resize', scheduleContentFit);
   subscribe(() => fullRender());
 
-  if (groups.length === 0) {
+  if (!hasSavedWorkspace) {
     const { addGroup } = await import('./groupManager.js');
     const { addBookmarks } = await import('./bookmarkManager.js');
     const group1 = addGroup('Соцсети', 100, 100, 260, 200);
@@ -54,6 +62,7 @@ async function init() {
     addBookmarks(group2, ['GitHub | https://github.com', 'Figma | https://figma.com']);
   }
   document.getElementById('exportDataBtn').disabled = false;
+  document.getElementById('importDataBtn').disabled = false;
 }
 
 init();

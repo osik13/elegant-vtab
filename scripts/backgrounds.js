@@ -1,4 +1,4 @@
-const KEY = 'elegantBackground';
+import { STORAGE_KEYS } from './constants.js';
 const allowed = new Set(['gradient']);
 let state = { type: 'gradient', intensity: 50 };
 
@@ -10,11 +10,14 @@ export async function initBackgrounds() {
   const bg = document.getElementById('dynamicBg');
   const select = document.getElementById('backgroundSelect');
 
-  const saved = await chrome.storage.local.get(KEY);
-  state = saved[KEY] || state;
+  const saved = await chrome.storage.local.get(STORAGE_KEYS.BACKGROUND);
+  state = saved[STORAGE_KEYS.BACKGROUND] || state;
 
   // Старый эффект дождя удалён; при обновлении заменяем его спокойным градиентом.
-  if (!allowed.has(state.type)) state.type = 'gradient';
+  if (!allowed.has(state.type)) {
+    state.type = 'gradient';
+    await chrome.storage.local.set({ [STORAGE_KEYS.BACKGROUND]: state });
+  }
 
   function apply() {
     bg.className = 'dynamic-bg';
@@ -25,14 +28,12 @@ export async function initBackgrounds() {
   }
 
   apply();
-  // Сохраняем миграцию старой настройки дождя, чтобы она не возвращалась.
-  await chrome.storage.local.set({ [KEY]: state });
 
   select?.addEventListener('change', () => {
     state.type = allowed.has(select.value) ? select.value : 'gradient';
     delete state.data;
     apply();
-    chrome.storage.local.set({ [KEY]: state });
+    chrome.storage.local.set({ [STORAGE_KEYS.BACKGROUND]: state });
   });
 
 }

@@ -59,13 +59,24 @@ export function updateNoteSize(noteId, width, height, left, top) {
 }
 
 let noteSaveTimer;
+
+export function cancelPendingNoteSave() {
+  if (noteSaveTimer === undefined) return false;
+  clearTimeout(noteSaveTimer);
+  noteSaveTimer = undefined;
+  return true;
+}
+
 export function updateNoteText(noteId, text) {
   const note = notes.find(n => n.id === noteId);
   if (!note) return;
   // Обновляем модель без полного рендера: иначе textarea теряет фокус на каждом символе.
   note.text = text;
   clearTimeout(noteSaveTimer);
-  noteSaveTimer = setTimeout(() => saveNotes(), 250);
+  noteSaveTimer = setTimeout(() => {
+    noteSaveTimer = undefined;
+    saveNotes();
+  }, 250);
 }
 
 export function updateNoteTitle(noteId, title) {

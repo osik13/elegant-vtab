@@ -13,7 +13,10 @@ export const STORAGE_KEYS = {
   APP_SETTINGS: 'appSettings',
   TODO_GROUP: 'todoGroupData',
   NOTES_DATA: 'notesData',
-  SEARCH_BAR: 'searchBarData'
+  SEARCH_BAR: 'searchBarData',
+  WIDGETS: 'elegantWidgets',
+  BACKGROUND: 'elegantBackground',
+  BACKUP_IMPORT: 'backupImport'
 };
 
 // Поисковые системы

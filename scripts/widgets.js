@@ -5,7 +5,7 @@ import { saveSettings } from './storage.js';
 import { findFreePosition } from './placement.js';
 import { scheduleContentFit } from './contentFit.js';
 
-const KEY = 'elegantWidgets';
+import { STORAGE_KEYS } from './constants.js';
 let widgets = [];
 let workspace;
 let saveTimer;
@@ -14,8 +14,18 @@ const $ = (tag, cls, text) => { const el = document.createElement(tag); if (cls)
 
 function persist() {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => chrome.storage.local.set({ [KEY]: widgets }), 180);
+  saveTimer = setTimeout(() => {
+    saveTimer = undefined;
+    chrome.storage.local.set({ [STORAGE_KEYS.WIDGETS]: widgets });
+  }, 180);
 }
+export function cancelPendingWidgetSave() {
+  if (saveTimer === undefined) return false;
+  clearTimeout(saveTimer);
+  saveTimer = undefined;
+  return true;
+}
+
 function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
 function newWidget(type) {
   const defaults = { clock: ['Часы', 230, 170, 220, 118], weather: ['Погода', 740, 170, 230, 170], timer: ['Таймер', 990, 170, 220, 148] };
@@ -26,10 +36,10 @@ function newWidget(type) {
 
 export async function initWidgets() {
   workspace = document.getElementById('workspace');
-  const result = await chrome.storage.local.get(KEY);
-  const savedWidgets = Array.isArray(result[KEY]) ? result[KEY] : [];
+  const result = await chrome.storage.local.get(STORAGE_KEYS.WIDGETS);
+  const savedWidgets = Array.isArray(result[STORAGE_KEYS.WIDGETS]) ? result[STORAGE_KEYS.WIDGETS] : [];
   widgets = savedWidgets.filter(widget => widget.type !== 'calendar');
-  if (widgets.length !== savedWidgets.length) await chrome.storage.local.set({ [KEY]: widgets });
+  if (widgets.length !== savedWidgets.length) await chrome.storage.local.set({ [STORAGE_KEYS.WIDGETS]: widgets });
   widgets.forEach(renderWidget);
   const picker = document.getElementById('widgetPicker');
   picker.addEventListener('click', e => {
