@@ -1,8 +1,8 @@
 import { getNoteDragPosition, updateNotePosition } from './noteManager.js';
-import { groups, notes, searchBar } from './state.js';
+import { groups, notes } from './state.js';
 import { addGroup, getGroupDragPosition, updateGroupPosition } from './groupManager.js';
 import { moveBookmark } from './bookmarkManager.js';
-import { updateSearchBarPosition } from './searchBarManager.js';
+import { getSearchBarBounds, updateSearchBarPosition } from './searchBarManager.js';
 
 let dragState = {
   active: false,
@@ -25,7 +25,7 @@ export function startDragNote(e, noteId, noteElement) {
 }
 
 export function startDragSearchBar(e, element) {
-  startObjectDrag(e, element, searchBar, updateSearchBarPosition);
+  startObjectDrag(e, element, getSearchBarBounds(), updateSearchBarPosition);
 }
 
 export function startObjectDrag(e, element, { left, top }, savePosition, clampPosition = (left, top) => ({ left, top })) {

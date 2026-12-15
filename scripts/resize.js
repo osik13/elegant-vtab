@@ -1,13 +1,13 @@
 import {
   MIN_GROUP_HEIGHT, MIN_GROUP_WIDTH, MIN_NOTE_HEIGHT, MIN_NOTE_WIDTH,
-  MIN_SEARCH_BAR_HEIGHT, MIN_SEARCH_BAR_WIDTH, MIN_TODO_HEIGHT, MIN_TODO_WIDTH
+  MIN_SEARCH_BAR_HEIGHT, MIN_TODO_HEIGHT, MIN_TODO_WIDTH
 } from './constants.js';
 import { scheduleContentFit } from './contentFit.js';
-import { groups, notes, searchBar, todoGroup } from './state.js';
+import { groups, notes, todoGroup } from './state.js';
 import { updateGroupSize } from './groupManager.js';
 import { updateTodoSize } from './todoManager.js';
 import { updateNoteSize } from './noteManager.js';
-import { updateSearchBarSize } from './searchBarManager.js';
+import { getSearchBarBounds, getSearchBarMinWidth, updateSearchBarSize } from './searchBarManager.js';
 
 let resizing = false;
 
@@ -93,7 +93,7 @@ export function startResizeNote(event, id, element, edge) {
 }
 
 export function startResizeSearchBar(event, element, edge) {
-  startResize(event, searchBar, element, edge, MIN_SEARCH_BAR_WIDTH, MIN_SEARCH_BAR_HEIGHT, updateSearchBarSize);
+  startResize(event, getSearchBarBounds(), element, edge, getSearchBarMinWidth(), MIN_SEARCH_BAR_HEIGHT, updateSearchBarSize);
 }
 
 export function startResizeTodo(event, edge) {

@@ -1,3 +1,4 @@
+import { getSearchBarBounds } from './searchBarManager.js';
 import { saveSettings } from './storage.js';
 import { createObjectDeleteButton, createObjectDragHandle } from './objectControls.js';
 import { scheduleContentFit } from './contentFit.js';
@@ -413,10 +414,12 @@ function createSearchBarElement() {
 }
 
 function updateSearchBarElement(element) {
-  element.style.left = `${searchBar.left}px`;
-  element.style.top = `${searchBar.top}px`;
-  element.style.width = `${searchBar.width}px`;
-  element.style.height = `${searchBar.height}px`;
+  const { left, top, width, height } = getSearchBarBounds();
+  element.style.left = `${left}px`;
+  element.style.top = `${top}px`;
+  element.style.width = `${width}px`;
+  element.style.height = `${height}px`;
+  element.classList.toggle('is-docked', searchBar.docked);
   if (searchBar.color) element.style.setProperty('--widget-accent', searchBar.color);
   const key = selectedEngineKey();
   const select = element.querySelector('.search-engine-select');

@@ -50,7 +50,10 @@ async function init() {
   await initBackgrounds();
   fullRender();
   attachGlobalEventHandlers();
-  window.addEventListener('resize', scheduleContentFit);
+  window.addEventListener('resize', () => {
+    renderSearchBar();
+    scheduleContentFit();
+  });
   subscribe(() => fullRender());
 
   if (!hasSavedWorkspace) {

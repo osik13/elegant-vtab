@@ -27,7 +27,8 @@ export let searchBar = {
   left: 300,
   top: 200,
   width: 330,
-  height: SEARCH_BAR_HEIGHT
+  height: SEARCH_BAR_HEIGHT,
+  docked: false
 };
 
 // Настройки
@@ -102,6 +103,7 @@ export function updateSettings(newSettings) {
 }
 export function updateSearchBar(newSearchBar) {
   Object.assign(searchBar, newSearchBar);
+  searchBar.docked = searchBar.docked === true;
   searchBar.height = Math.max(MIN_SEARCH_BAR_HEIGHT, Number(searchBar.height) || SEARCH_BAR_HEIGHT);
   searchBar.width = Math.max(MIN_SEARCH_BAR_WIDTH, Number(searchBar.width) || 330);
   notifyStateChanged();

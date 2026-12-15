@@ -154,7 +154,8 @@ export function parseBackup(json) {
     backup.searchBar = {
       ...geometry(search, 330, SEARCH_BAR_HEIGHT), id: 'searchBar',
       width: Math.max(MIN_SEARCH_BAR_WIDTH, number(search.width, 330)),
-      height: Math.max(MIN_SEARCH_BAR_HEIGHT, number(search.height, SEARCH_BAR_HEIGHT))
+      height: Math.max(MIN_SEARCH_BAR_HEIGHT, number(search.height, SEARCH_BAR_HEIGHT)),
+      docked: search.docked === true
     };
     backup.background = { type: 'gradient', intensity: number(background.intensity, 50) };
   }
