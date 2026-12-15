@@ -26,3 +26,5 @@ export const SEARCH_ENGINES = {
 
 export const DEFAULT_SEARCH_ENGINE = 'google';
 export const DEFAULT_SHOW_SEARCH_BAR = true;
+export const SEARCH_BAR_HEIGHT = 36;
+export const MIN_SEARCH_BAR_WIDTH = 260;

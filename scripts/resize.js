@@ -1,3 +1,4 @@
+import { MIN_SEARCH_BAR_WIDTH } from './constants.js';
 import { scheduleContentFit } from './contentFit.js';
 import { groups, notes, searchBar } from './state.js';
 import { todoGroup } from './state.js';
@@ -20,7 +21,7 @@ let resizeState = {
 export function startResizeGroup(e, groupId, groupElement, edge) {
   e.preventDefault();
   const group = groups.find(g => g.id === groupId);
-  if (!group || group.locked) return;
+  if (!group) return;
   resizeState.active = true;
   resizeState.type = 'group';
   resizeState.groupId = groupId;
@@ -55,7 +56,7 @@ export function startResizeTodo(e, edge) {
 export function startResizeNote(e, noteId, noteElement, edge) {
   e.preventDefault();
   const note = notes.find(n => n.id === noteId);
-  if (!note || note.locked) return;
+  if (!note) return;
   resizeState.active = true;
   resizeState.type = 'note';
   resizeState.groupId = noteId;
@@ -73,6 +74,7 @@ export function startResizeNote(e, noteId, noteElement, edge) {
 }
 
 export function startResizeSearchBar(e, searchBarElement, edge) {
+  if (e.button !== 0) return;
   e.preventDefault();
   resizeState.active = true;
   resizeState.type = 'searchBar';
@@ -80,9 +82,7 @@ export function startResizeSearchBar(e, searchBarElement, edge) {
   resizeState.startX = e.clientX;
   resizeState.startY = e.clientY;
   resizeState.startWidth = searchBar.width;
-  resizeState.startHeight = searchBar.height;
   resizeState.startLeft = searchBar.left;
-  resizeState.startTop = searchBar.top;
   resizeState.element = searchBarElement;
   window.addEventListener('mousemove', onResizeMove);
   window.addEventListener('mouseup', onResizeEnd);
@@ -90,19 +90,25 @@ export function startResizeSearchBar(e, searchBarElement, edge) {
 
 function onResizeMove(e) {
   if (!resizeState.active) return;
-  let dx = e.clientX - resizeState.startX;
-  let dy = e.clientY - resizeState.startY;
+  const dx = e.clientX - resizeState.startX;
+  if (resizeState.type === 'searchBar') {
+    const fromLeft = resizeState.edge === 'w';
+    const width = Math.max(MIN_SEARCH_BAR_WIDTH, resizeState.startWidth + (fromLeft ? -dx : dx));
+    const left = fromLeft ? resizeState.startLeft + resizeState.startWidth - width : resizeState.startLeft;
+    updateSearchBarSize(width, left);
+    return;
+  }
+  const dy = e.clientY - resizeState.startY;
   let newWidth = resizeState.startWidth;
   let newHeight = resizeState.startHeight;
   let newLeft = resizeState.startLeft;
   let newTop = resizeState.startTop;
   const edge = resizeState.edge;
   if (edge.includes('n') || edge.includes('s')) resizeState.element?.style.removeProperty('--fitted-height');
-  if (resizeState.type === 'searchBar') { newHeight = 40; dy = 0; }
-  if (edge.includes('e')) newWidth = Math.max(resizeState.type === 'searchBar' ? 320 : 200, resizeState.startWidth + dx);
-  if (edge.includes('w')) { newWidth = Math.max(resizeState.type === 'searchBar' ? 320 : 200, resizeState.startWidth - dx); newLeft = resizeState.startLeft + dx; }
-  if (resizeState.type !== 'searchBar' && edge.includes('s')) newHeight = Math.max(120, resizeState.startHeight + dy);
-  if (resizeState.type !== 'searchBar' && edge.includes('n')) { newHeight = Math.max(120, resizeState.startHeight - dy); newTop = resizeState.startTop + dy; }
+  if (edge.includes('e')) newWidth = Math.max(200, resizeState.startWidth + dx);
+  if (edge.includes('w')) { newWidth = Math.max(200, resizeState.startWidth - dx); newLeft = resizeState.startLeft + dx; }
+  if (edge.includes('s')) newHeight = Math.max(120, resizeState.startHeight + dy);
+  if (edge.includes('n')) { newHeight = Math.max(120, resizeState.startHeight - dy); newTop = resizeState.startTop + dy; }
   
   if (resizeState.type === 'group') {
     updateGroupSize(resizeState.groupId, newWidth, newHeight, newLeft, newTop);
@@ -129,14 +135,7 @@ function onResizeMove(e) {
       resizeState.element.style.left = newLeft + 'px';
       resizeState.element.style.top = newTop + 'px';
     }
-  } else if (resizeState.type === 'searchBar') {
-    updateSearchBarSize(newWidth, newHeight, newLeft, newTop);
-    if (resizeState.element) {
-      resizeState.element.style.width = newWidth + 'px';
-      resizeState.element.style.height = newHeight + 'px';
-      resizeState.element.style.left = newLeft + 'px';
-      resizeState.element.style.top = newTop + 'px';
-    }
+
   }
 }
 

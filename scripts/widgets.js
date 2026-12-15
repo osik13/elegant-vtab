@@ -1,3 +1,5 @@
+import { createObjectDeleteButton, createObjectDragHandle } from './objectControls.js';
+import { startObjectDrag } from './dragDrop.js';
 import { settings, updateSettings } from './state.js';
 import { saveSettings } from './storage.js';
 import { findFreePosition } from './placement.js';
@@ -16,10 +18,10 @@ function persist() {
 }
 function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
 function newWidget(type) {
-  const defaults = { clock: ['Часы', 230, 170, 220, 118], weather: ['Погода', 740, 170, 230, 170], timer: ['Таймер', 990, 170, 240, 190] };
+  const defaults = { clock: ['Часы', 230, 170, 220, 118], weather: ['Погода', 740, 170, 230, 170], timer: ['Таймер', 990, 170, 220, 148] };
   const d = defaults[type];
   const pos = findFreePosition(d[3], d[4], d[1], d[2]);
-  return { id: `w-${Date.now()}-${Math.random().toString(36).slice(2,7)}`, type, title: d[0], left: pos.left, top: pos.top, width: d[3], height: d[4], locked: false, hidden: false, color: '', city: 'Stockholm', seconds: 300, remaining: 300, running: false, mode: 'timer' };
+  return { id: `w-${Date.now()}-${Math.random().toString(36).slice(2,7)}`, type, title: d[0], left: pos.left, top: pos.top, width: d[3], height: d[4], hidden: false, color: '', city: 'Stockholm', seconds: 300, remaining: 300, running: false, mode: 'timer' };
 }
 
 export async function initWidgets() {
@@ -62,17 +64,29 @@ function renderWidget(w) {
   const el = $('section', 'widget'); el.dataset.widgetId = w.id; el.dataset.objectType = 'widget';
   el.style.cssText = `left:${w.left}px;top:${w.top}px;width:${w.width}px;height:${w.height}px;${w.color ? `--widget-accent:${w.color};` : ''}`;
   if (w.hidden) el.hidden = true;
-  if (w.locked) el.classList.add('is-locked');
+  if (w.type === 'timer') el.classList.add('timer-widget');
   const head = $('header', 'widget-header');
   const title = $('span', 'widget-title', w.title);
-  const lock = $('span', 'widget-lock', w.locked ? '🔒' : '');
-  head.append(title, lock); el.append(head);
+  const handle = createObjectDragHandle('widget', 'Переместить виджет');
+  const remove = createObjectDeleteButton('widget-delete', 'Удалить виджет', () => deleteWidget(w.id));
+  head.append(handle, title, remove);
+  el.append(head);
   const body = $('div', 'widget-body'); body.dataset.widgetBody = '';
   el.append(body); workspace.append(el);
   renderWidgetBody(w, body);
   const edges = ['nw','n','ne','e','se','s','sw','w'];
   edges.forEach(edge => { const zone = $('div', `widget-resize-zone zone-${edge}`); zone.addEventListener('mousedown', e => startWidgetResize(e,w,el,edge)); el.append(zone); });
-  head.addEventListener('mousedown', e => startWidgetDrag(e, w, el));
+  head.addEventListener('mousedown', e => {
+    if (e.target.closest('button')) return;
+    startObjectDrag(e, el, w, (left, top) => {
+      Object.assign(w, { left, top });
+      scheduleContentFit();
+      persist();
+    }, (left, top) => ({
+      left: clamp(left, 0, Math.max(0, innerWidth - el.offsetWidth)),
+      top: clamp(top, 0, Math.max(0, innerHeight - 50))
+    }));
+  });
 }
 
 function renderWidgetBody(w, body) {
@@ -87,17 +101,66 @@ function renderWidgetBody(w, body) {
     change.addEventListener('click', async () => { const value = prompt('Введите город', w.city || ''); if (value?.trim()) { w.city = value.trim(); city.textContent = w.city; persist(); loadWeather(w, info); } });
     body.append(city, info, change); loadWeather(w, info);
   } else if (w.type === 'timer') {
-    const display = $('div','widget-timer-display','05:00'); display.dataset.timerDisplay = '';
-    const controls = $('div','widget-timer-controls');
-    const mode = $('button','widget-small-btn',w.mode === 'stopwatch' ? 'Секундомер' : 'Таймер');
-    const start = $('button','widget-small-btn widget-primary',w.running ? 'Пауза' : 'Старт');
-    const reset = $('button','widget-small-btn','Сброс');
-    mode.addEventListener('click', () => { w.mode = w.mode === 'timer' ? 'stopwatch' : 'timer'; w.running = false; w.remaining = w.mode === 'timer' ? (w.seconds || 300) : 0; persist(); renderWidgetBody(w, body); });
-    start.addEventListener('click', () => { w.running = !w.running; if (w.running && w.mode === 'timer' && w.remaining <= 0) w.remaining = w.seconds || 300; start.textContent = w.running ? 'Пауза' : 'Старт'; persist(); });
-    reset.addEventListener('click', () => { w.running = false; w.remaining = w.mode === 'timer' ? (w.seconds || 300) : 0; updateTimerDisplay(w, display); start.textContent = 'Старт'; persist(); });
-    if (w.mode === 'timer') { const input = $('input','widget-duration'); input.type='number'; input.min='1'; input.max='5999'; input.value=Math.max(1,Math.round((w.seconds||300)/60)); input.title='Минуты'; input.addEventListener('change',()=>{w.seconds=clamp(Number(input.value)||5,1,5999)*60;w.remaining=w.seconds;updateTimerDisplay(w,display);persist();}); controls.append(input); }
-    controls.append(mode,start,reset); body.append(display,controls); updateTimerDisplay(w, display);
+    renderTimer(w, body);
   }
+}
+
+function renderTimer(widget, body) {
+  const timer = widget.mode === 'timer';
+  const display = $('div', 'widget-timer-display');
+  const progress = $('progress', 'widget-timer-progress');
+  progress.hidden = !timer;
+  progress.setAttribute('aria-label', 'Прогресс таймера');
+  const controls = $('div', 'widget-timer-controls');
+  const mode = $('button', 'widget-small-btn', timer ? 'Таймер' : 'Секундомер');
+  mode.title = timer ? 'Переключить на секундомер' : 'Переключить на таймер';
+  const start = $('button', 'widget-small-btn widget-primary widget-timer-start');
+  const reset = $('button', 'widget-small-btn', '↺');
+  reset.title = 'Сбросить';
+  reset.setAttribute('aria-label', reset.title);
+
+  mode.addEventListener('click', () => {
+    widget.mode = timer ? 'stopwatch' : 'timer';
+    widget.running = false;
+    widget.remaining = timer ? 0 : (widget.seconds || 300);
+    persist();
+    body.replaceChildren();
+    renderTimer(widget, body);
+    body.querySelector('.widget-timer-controls button').focus();
+  });
+  start.addEventListener('click', () => {
+    widget.running = !widget.running;
+    if (widget.running && timer && widget.remaining <= 0) widget.remaining = widget.seconds || 300;
+    updateTimerDisplay(widget, body);
+    persist();
+  });
+  reset.addEventListener('click', () => {
+    widget.running = false;
+    widget.remaining = timer ? (widget.seconds || 300) : 0;
+    updateTimerDisplay(widget, body);
+    persist();
+  });
+  controls.append(mode);
+  if (timer) {
+    const input = $('input', 'widget-duration');
+    input.type = 'number';
+    input.min = '1';
+    input.max = '5999';
+    input.value = Math.max(1, Math.round((widget.seconds || 300) / 60));
+    input.title = 'Минуты';
+    input.setAttribute('aria-label', input.title);
+    input.addEventListener('change', () => {
+      widget.seconds = clamp(Number(input.value) || 5, 1, 5999) * 60;
+      widget.remaining = widget.seconds;
+      input.value = widget.seconds / 60;
+      updateTimerDisplay(widget, body);
+      persist();
+    });
+    controls.append(input);
+  }
+  controls.append(start, reset);
+  body.append(display, progress, controls);
+  updateTimerDisplay(widget, body);
 }
 
 function updateClock(id) {
@@ -116,29 +179,47 @@ async function loadWeather(w, target) {
     target.textContent=`${Math.round(current.temperature_2m)}° · ${descriptions[current.weather_code]||'Погодные условия'}\nОщущается как ${Math.round(current.apparent_temperature)}°`;
   } catch { target.textContent='Не удалось загрузить погоду. Проверьте название города и подключение.'; }
 }
-function tickTimer(w) { if(w.mode==='timer') w.remaining=Math.max(0,w.remaining-1); else w.remaining=(w.remaining||0)+1; if(w.mode==='timer'&&w.remaining===0) w.running=false; const el=document.querySelector(`[data-widget-id="${w.id}"]`); const display=el?.querySelector('[data-timer-display]'); if(display) updateTimerDisplay(w,display); if(!w.running) persist(); }
-function updateTimerDisplay(w, el) { const n=Math.max(0,w.remaining||0); const h=Math.floor(n/3600),m=Math.floor(n%3600/60),s=n%60; el.textContent=`${h?String(h).padStart(2,'0')+':':''}${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`; }
+function tickTimer(widget) {
+  if (widget.mode === 'timer') {
+    widget.remaining = Math.max(0, widget.remaining - 1);
+    if (widget.remaining === 0) widget.running = false;
+  } else {
+    widget.remaining = (widget.remaining || 0) + 1;
+  }
+  const body = document.querySelector(`[data-widget-id="${widget.id}"] [data-widget-body]`);
+  if (body) updateTimerDisplay(widget, body);
+  if (!widget.running) persist();
+}
 
-function startWidgetDrag(e,w,el) {
-  if(e.button!==0 || w.locked || e.target.closest('button,input')) return;
-  e.preventDefault(); const sx=e.clientX,sy=e.clientY,ox=w.left,oy=w.top; el.classList.add('dragging');
-  const move=ev=>{w.left=clamp(ox+ev.clientX-sx,0,Math.max(0,innerWidth-el.offsetWidth));w.top=clamp(oy+ev.clientY-sy,0,Math.max(0,innerHeight-50));el.style.left=w.left+'px';el.style.top=w.top+'px';};
-  const end=()=>{removeEventListener('mousemove',move);removeEventListener('mouseup',end);el.classList.remove('dragging');scheduleContentFit();persist();};
-  addEventListener('mousemove',move);addEventListener('mouseup',end,{once:true});
+function updateTimerDisplay(widget, body) {
+  const seconds = Math.max(0, widget.remaining || 0);
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor(seconds / 60) % 60;
+  const parts = hours ? [hours, minutes, seconds % 60] : [minutes, seconds % 60];
+  body.querySelector('.widget-timer-display').textContent = parts.map(value => String(value).padStart(2, '0')).join(':');
+  const progress = body.querySelector('.widget-timer-progress');
+  if (!progress.hidden) {
+    progress.max = widget.seconds || 300;
+    progress.value = clamp(progress.max - seconds, 0, progress.max);
+  }
+  const start = body.querySelector('.widget-timer-start');
+  const label = widget.running ? 'Пауза' : 'Старт';
+  if (start.textContent !== label) start.textContent = label;
 }
 
 function startWidgetResize(e,w,el,edge) {
-  if (e.button !== 0 || w.locked) return;
+  if (e.button !== 0) return;
   e.preventDefault(); e.stopPropagation();
   const sx=e.clientX, sy=e.clientY, sw=w.width, sh=w.height, sl=w.left, st=w.top;
   el.classList.add('resizing');
+  const minHeight = Number.parseFloat(getComputedStyle(el).minHeight);
   const move=ev=>{
     const dx=ev.clientX-sx, dy=ev.clientY-sy;
     let width=sw, height=sh, left=sl, top=st;
     if(edge.includes('e')) width=Math.max(170,sw+dx);
     if(edge.includes('w')) { width=Math.max(170,sw-dx); left=sl+sw-width; }
-    if(edge.includes('s')) height=Math.max(100,sh+dy);
-    if(edge.includes('n')) { height=Math.max(100,sh-dy); top=st+sh-height; }
+    if(edge.includes('s')) height=Math.max(minHeight,sh+dy);
+    if(edge.includes('n')) { height=Math.max(minHeight,sh-dy); top=st+sh-height; }
     w.width=width; w.height=height; w.left=left; w.top=top;
     el.style.width=width+'px'; el.style.height=height+'px'; el.style.left=left+'px'; el.style.top=top+'px';
   };

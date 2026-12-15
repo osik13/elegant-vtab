@@ -1,16 +1,13 @@
 import { getNoteDragPosition, updateNotePosition } from './noteManager.js';
-import { groups, notes, notifyStateChanged, searchBar } from './state.js';
+import { groups, notes, searchBar } from './state.js';
 import { addGroup, getGroupDragPosition, updateGroupPosition } from './groupManager.js';
 import { moveBookmark } from './bookmarkManager.js';
-import { updateSearchBarPositionSilent } from './searchBarManager.js';
+import { updateSearchBarPosition } from './searchBarManager.js';
 
 let dragState = {
   active: false,
-  type: null,
   groupId: null,
   bookmarkId: null,
-  startX: 0, startY: 0,
-  originalLeft: 0, originalTop: 0,
   clone: null,
   sourceElement: null
 };
@@ -19,19 +16,23 @@ let dropTarget = null;
 
 export function startDragGroup(e, groupId, groupElement) {
   const group = groups.find(item => item.id === groupId);
-  startObjectDrag(e, groupElement, group, getGroupDragPosition, updateGroupPosition);
+  if (group) startObjectDrag(e, groupElement, group, (left, top) => updateGroupPosition(groupId, left, top), getGroupDragPosition);
 }
 
 export function startDragNote(e, noteId, noteElement) {
   const note = notes.find(item => item.id === noteId);
-  startObjectDrag(e, noteElement, note, getNoteDragPosition, updateNotePosition);
+  if (note) startObjectDrag(e, noteElement, note, (left, top) => updateNotePosition(noteId, left, top), getNoteDragPosition);
 }
 
-function startObjectDrag(e, element, object, clampPosition, updatePosition) {
-  if (e.button !== 0 || dragState.active || !object || object.locked) return;
+export function startDragSearchBar(e, element) {
+  startObjectDrag(e, element, searchBar, updateSearchBarPosition);
+}
+
+export function startObjectDrag(e, element, { left, top }, savePosition, clampPosition = (left, top) => ({ left, top })) {
+  if (e.button !== 0 || dragState.active || e.target.closest('input, textarea, select')) return;
+  e.preventDefault();
   dragState.active = true;
   const { clientX, clientY } = e;
-  const { left, top } = object;
   let position = { left, top };
   element.classList.add('dragging');
   document.body.style.cursor = 'grabbing';
@@ -51,7 +52,9 @@ function startObjectDrag(e, element, object, clampPosition, updatePosition) {
     document.body.style.cursor = '';
     dragState.active = false;
     if (commit) {
-      updatePosition(object.id, position.left, position.top);
+      element.parentElement.querySelector(':scope > .workspace-front')?.classList.remove('workspace-front');
+      element.classList.add('workspace-front');
+      savePosition(position.left, position.top);
     } else {
       element.style.left = `${left}px`;
       element.style.top = `${top}px`;
@@ -85,7 +88,6 @@ export function startDragBookmark(e, bookmarkElement, groupId, bookmarkId) {
   );
   document.body.append(clone);
   dragState.active = true;
-  dragState.type = 'bookmark';
   dragState.groupId = groupId;
   dragState.bookmarkId = bookmarkId;
   dragState.sourceElement = bookmarkElement;
@@ -168,48 +170,4 @@ function onBookmarkDragEnd(e) {
       window.addParticleBurst?.(e.clientX, e.clientY, 10);
     }
   }
-}
-
-// Перетаскивание строки поиска
-export function startDragSearchBar(e, searchBarElement) {
-  if (dragState.active) return;
-  dragState.active = true;
-  dragState.type = 'searchBar';
-  dragState.startX = e.clientX;
-  dragState.startY = e.clientY;
-  dragState.originalLeft = searchBar.left;
-  dragState.originalTop = searchBar.top;
-  dragState.sourceElement = searchBarElement;
-  searchBarElement.classList.add('dragging');
-  searchBarElement.style.transition = 'none';
-  document.body.style.cursor = 'grabbing';
-  window.addEventListener('mousemove', onSearchBarDragMove);
-  window.addEventListener('mouseup', onSearchBarDragEnd);
-}
-
-function onSearchBarDragMove(e) {
-  if (!dragState.active || dragState.type !== 'searchBar') return;
-  const dx = e.clientX - dragState.startX;
-  const dy = e.clientY - dragState.startY;
-  const newLeft = dragState.originalLeft + dx;
-  const newTop = dragState.originalTop + dy;
-  updateSearchBarPositionSilent(newLeft, newTop);
-  if (dragState.sourceElement) {
-    dragState.sourceElement.style.left = searchBar.left + 'px';
-    dragState.sourceElement.style.top = searchBar.top + 'px';
-  }
-  window.addParticleTrail?.(e.clientX, e.clientY);
-}
-
-function onSearchBarDragEnd(e) {
-  if (!dragState.active || dragState.type !== 'searchBar') return;
-  if (dragState.sourceElement) {
-    dragState.sourceElement.classList.remove('dragging');
-    dragState.sourceElement.style.transition = '';
-  }
-  notifyStateChanged();
-  dragState.active = false;
-  document.body.style.cursor = '';
-  window.removeEventListener('mousemove', onSearchBarDragMove);
-  window.removeEventListener('mouseup', onSearchBarDragEnd);
 }

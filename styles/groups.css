@@ -13,11 +13,9 @@
   overflow: visible;
 }
 .group:active { cursor: grabbing; }
-.group.workspace-front, .note.workspace-front { z-index: 1; }
 .group.dragging {
   box-shadow: 0 18px 38px rgba(0,0,0,.34);
   cursor: grabbing;
-  z-index: 1000;
 }
 .group.drop-target {
   border-color: var(--drop-accent, #879cbe);
@@ -52,7 +50,6 @@
   background: radial-gradient(circle, currentColor 1.15px, transparent 1.4px) 0 0 / 5px 5px;
 }
 .object-drag-handle:hover { background: rgba(255,255,255,0.09); }
-.is-locked .object-drag-handle { opacity: 0.3; }
 
 .group-title {
   font-weight: 600;
@@ -81,7 +78,7 @@
   transition: 0.2s;
 }
 .group-actions button:hover { color: white; }
-.delete-group-btn:hover { color: #ff8a7a; }
+.group-actions .object-delete:hover { color: #ff8a7a; }
 
 .bookmarks-list {
   min-height: 0;
@@ -225,7 +222,6 @@
   backdrop-filter: blur(26px);
   box-shadow: 0 18px 38px rgba(0,0,0,.34);
   cursor: grabbing;
-  z-index: 1000;
 }
 
 .note-header {
@@ -250,14 +246,14 @@
   min-width: 0;
   cursor: text;
 }
-.note-delete {
+.object-delete {
   background: none;
   border: none;
   color: #aaa;
   cursor: pointer;
   font-size: 0.8rem;
 }
-.note-delete:hover { color: #ff8a7a; }
+.object-delete:hover { color: #ff8a7a; }
 
 .note-textarea {
   user-select: text;

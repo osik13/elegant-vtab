@@ -33,6 +33,9 @@ body {
   z-index: 5;
 }
 
+.workspace > .workspace-front { z-index: 50; }
+.workspace > .dragging { z-index: 1000; }
+
 #particleCanvas {
   position: fixed;
   top: 0;

@@ -1,83 +1,32 @@
 import { scheduleContentFit } from './contentFit.js';
-import { groups, notes, settings, notifyStateChanged, subscribe } from './state.js';
-import { saveGroups, saveNotes, saveSettings } from './storage.js';
-import { deleteGroup } from './groupManager.js';
-import { deleteNote } from './noteManager.js';
-import { deleteWidget, getWidgets, saveWidgets } from './widgets.js';
+import { groups, notes, notifyStateChanged, subscribe } from './state.js';
+import { saveGroups, saveNotes } from './storage.js';
+import { getWidgets, saveWidgets } from './widgets.js';
 
 let menu;
-
-function findContext(target) {
-  const widget = target.closest('.widget');
-  if (widget) {
-    const id = widget.dataset.widgetId;
-    return { element: widget, object: getWidgets().find(item => item.id === id), save: saveWidgets, remove: () => deleteWidget(id) };
-  }
-  const group = target.closest('.group-header')?.closest('.group[data-group-id]');
-  if (group) {
-    const id = Number(group.dataset.groupId);
-    return { element: group, object: groups.find(item => item.id === id), save: saveGroups, remove: () => deleteGroup(id), canBlur: true };
-  }
-  const note = target.closest('.note-header')?.closest('.note');
-  if (note) {
-    const id = Number(note.dataset.noteId);
-    return { element: note, object: notes.find(item => item.id === id), save: saveNotes, remove: () => deleteNote(id) };
-  }
-  const search = target.closest('.search-bar-drag-handle')?.closest('.search-bar-widget');
-  if (search) {
-    return { element: search, remove: () => {
-      settings.showSearchBar = false;
-      saveSettings();
-      notifyStateChanged();
-    } };
-  }
-  return null;
-}
 
 function closeMenu() {
   if (menu) menu.hidden = true;
 }
 
-function addAction(text, action) {
+function showMenu(event, element, group) {
   const button = document.createElement('button');
   button.type = 'button';
-  button.textContent = text;
+  button.textContent = 'Настроить размытие группы';
   button.addEventListener('click', () => {
     closeMenu();
-    action();
+    const value = prompt('Сила размытия фона группы в px (0–32):', String(group.blur ?? 16));
+    if (value === null) return;
+    const blur = Math.max(0, Math.min(32, Number(value)));
+    if (!Number.isFinite(blur)) {
+      alert('Введите число от 0 до 32');
+      return;
+    }
+    group.blur = blur;
+    element.style.setProperty('--group-blur', `${blur}px`);
+    saveGroups();
   });
-  menu.append(button);
-}
-
-function showMenu(event, { element, object, save, remove, canBlur }) {
-  menu.replaceChildren();
-  if (canBlur && object) {
-    addAction('Настроить размытие группы', () => {
-      const value = prompt('Сила размытия фона группы в px (0–32):', String(object.blur ?? 16));
-      if (value === null) return;
-      const blur = Math.max(0, Math.min(32, Number(value)));
-      if (!Number.isFinite(blur)) {
-        alert('Введите число от 0 до 32');
-        return;
-      }
-      object.blur = blur;
-      element.style.setProperty('--group-blur', `${blur}px`);
-      save();
-    });
-  }
-  if (object) {
-    addAction(object.locked ? 'Разблокировать перемещение' : 'Заблокировать перемещение', () => {
-      object.locked = !object.locked;
-      element.classList.toggle('is-locked', object.locked);
-      element.dataset.locked = String(object.locked);
-      save();
-    });
-  }
-  addAction('Переместить на передний план', () => {
-    element.style.zIndex = String(Date.now());
-    element.parentElement.append(element);
-  });
-  addAction('Удалить', remove);
+  menu.replaceChildren(button);
   menu.hidden = false;
   menu.style.left = `${Math.max(8, Math.min(event.clientX, innerWidth - menu.offsetWidth - 8))}px`;
   menu.style.top = `${Math.max(8, Math.min(event.clientY, innerHeight - menu.offsetHeight - 8))}px`;
@@ -111,13 +60,14 @@ export function initContextMenu() {
   document.addEventListener('click', event => { if (!menu.contains(event.target)) closeMenu(); });
   document.addEventListener('keydown', event => { if (event.key === 'Escape') closeMenu(); });
   document.addEventListener('contextmenu', event => {
-    const context = findContext(event.target);
-    if (!context) {
+    const element = event.target.closest('.group-header')?.closest('.group[data-group-id]');
+    const group = element && groups.find(item => item.id === Number(element.dataset.groupId));
+    if (!group) {
       closeMenu();
       return;
     }
     event.preventDefault();
-    showMenu(event, context);
+    showMenu(event, element, group);
   });
   initRestoreHidden();
 }

@@ -1,3 +1,4 @@
+import { createObjectDeleteButton, createObjectDragHandle } from './objectControls.js';
 import { scheduleContentFit } from './contentFit.js';
 import { groups, settings, getSelectedGroupId, setSelectedGroup, notes, getSelectedNoteId, setSelectedNote, searchBar } from './state.js';
 import { updateGroupTitle, deleteGroup } from './groupManager.js';
@@ -7,18 +8,11 @@ import { startDragGroup, startDragBookmark, startDragNote, startDragSearchBar } 
 import { startResizeGroup, startResizeNote, startResizeSearchBar } from './resize.js';
 import { openBookmarkModal, openEditBookmarkModal, openEditGroupModal } from './modals.js';
 import { addNote, deleteNote, updateNoteText, updateNoteTitle } from './noteManager.js';
-import { SEARCH_ENGINES } from './constants.js';
+import { SEARCH_BAR_HEIGHT, SEARCH_ENGINES } from './constants.js';
 
 const groupElements = new Map();
 const noteElements = new Map();
 let searchBarElement = null;
-
-function bringToFront(el) {
-  const previous = el.parentElement.querySelector(':scope > .workspace-front');
-  if (previous === el) return;
-  previous?.classList.remove('workspace-front');
-  el.classList.add('workspace-front');
-}
 
 export function renderAllGroups() {
   const workspace = document.getElementById('workspace');
@@ -43,12 +37,6 @@ export function renderAllGroups() {
   });
   
   if (todoEl && !todoEl.parentNode) workspace.appendChild(todoEl);
-  
-  const selectedGroupId = getSelectedGroupId();
-  if (selectedGroupId !== null) {
-    const selectedEl = groupElements.get(selectedGroupId);
-    if (selectedEl) bringToFront(selectedEl);
-  }
 }
 
 function updateGroupElement(groupEl, group) {
@@ -57,8 +45,6 @@ function updateGroupElement(groupEl, group) {
   groupEl.style.width = group.width + 'px';
   groupEl.style.height = group.height + 'px';
   groupEl.hidden = !!group.hidden;
-  groupEl.classList.toggle('is-locked', !!group.locked);
-  groupEl.dataset.locked = String(!!group.locked);
   if (group.color) groupEl.style.setProperty('--widget-accent', group.color);
   groupEl.style.setProperty('--group-blur', `${group.blur ?? 16}px`);
   
@@ -173,21 +159,11 @@ function createBookmarkElement(bookmark, groupId) {
   return div;
 }
 
-function createObjectDragHandle(type, title) {
-  const handle = document.createElement('span');
-  handle.className = `object-drag-handle ${type}-drag-handle`;
-  handle.title = title;
-  handle.setAttribute('aria-hidden', 'true');
-  return handle;
-}
-
 function createGroupElement(group) {
   const div = document.createElement('div');
   div.className = 'group';
   div.dataset.objectType = 'group';
-  div.dataset.locked = String(!!group.locked);
   div.hidden = !!group.hidden;
-  if (group.locked) div.classList.add('is-locked');
   if (group.color) div.style.setProperty('--widget-accent', group.color);
   div.style.setProperty('--group-blur', `${group.blur ?? 16}px`);
   div.style.setProperty('--group-blur', `${group.blur ?? 16}px`);
@@ -220,15 +196,7 @@ function createGroupElement(group) {
     openBookmarkModal(group.id);
   });
   
-  const deleteGroupBtn = document.createElement('button');
-  deleteGroupBtn.textContent = '✖';
-  deleteGroupBtn.title = 'Удалить группу';
-  deleteGroupBtn.classList.add('delete-group-btn');
-  deleteGroupBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    deleteGroup(group.id);
-  });
-  
+  const deleteGroupBtn = createObjectDeleteButton('delete-group-btn', 'Удалить группу', () => deleteGroup(group.id));
   actions.append(addBookmarkBtn, deleteGroupBtn);
   header.append(createObjectDragHandle('group', 'Переместить группу'), titleInput, actions);
   
@@ -249,7 +217,7 @@ function createGroupElement(group) {
   });
   
   header.addEventListener('mousedown', (e) => {
-    if (e.button !== 0 || e.target.closest('input, button') || div.classList.contains('is-locked')) return;
+    if (e.button !== 0 || e.target.closest('input, button')) return;
     e.preventDefault();
     startDragGroup(e, group.id, div);
   });
@@ -294,21 +262,13 @@ export function renderAllNotes() {
       updateNoteElement(noteEl, note);
     }
   });
-  
-  const selectedNoteId = getSelectedNoteId();
-  if (selectedNoteId !== null) {
-    const selectedEl = noteElements.get(selectedNoteId);
-    if (selectedEl) bringToFront(selectedEl);
-  }
 }
 
 function createNoteElement(note) {
   const div = document.createElement('div');
   div.className = 'note';
   div.dataset.objectType = 'note';
-  div.dataset.locked = String(!!note.locked);
   div.hidden = !!note.hidden;
-  if (note.locked) div.classList.add('is-locked');
   if (note.color) div.style.setProperty('--widget-accent', note.color);
   div.setAttribute('data-note-id', note.id);
   div.style.left = note.left + 'px';
@@ -328,14 +288,7 @@ function createNoteElement(note) {
   });
   titleInput.addEventListener('click', (e) => e.stopPropagation());
   
-  const deleteBtn = document.createElement('button');
-  deleteBtn.textContent = '✖';
-  deleteBtn.className = 'note-delete';
-  deleteBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    deleteNote(note.id);
-  });
-  
+  const deleteBtn = createObjectDeleteButton('note-delete', 'Удалить заметку', () => deleteNote(note.id));
   header.append(createObjectDragHandle('note', 'Переместить заметку'), titleInput, deleteBtn);
   
   const textarea = document.createElement('textarea');
@@ -360,7 +313,7 @@ function createNoteElement(note) {
   });
   
   header.addEventListener('mousedown', (e) => {
-    if (e.button !== 0 || e.target.closest('input, button') || div.classList.contains('is-locked')) return;
+    if (e.button !== 0 || e.target.closest('input, button')) return;
     e.preventDefault();
     startDragNote(e, note.id, div);
   });
@@ -385,7 +338,6 @@ function updateNoteElement(noteEl, note) {
   noteEl.style.width = note.width + 'px';
   noteEl.style.height = note.height + 'px';
   noteEl.hidden = !!note.hidden;
-  noteEl.classList.toggle('is-locked', !!note.locked);
   if (note.color) noteEl.style.setProperty('--widget-accent', note.color);
   
   const titleInput = noteEl.querySelector('.note-title');
@@ -407,19 +359,13 @@ function createSearchBarElement() {
   div.style.left = searchBar.left + 'px';
   div.style.top = searchBar.top + 'px';
   div.style.width = searchBar.width + 'px';
-  searchBar.height = Math.min(Number(searchBar.height) || 40, 42);
-  div.style.height = searchBar.height + 'px';
+  div.style.height = `${SEARCH_BAR_HEIGHT}px`;
   if (searchBar.color) div.style.setProperty('--widget-accent', searchBar.color);
 
   const container = document.createElement('div');
   container.className = 'search-bar-container';
 
-  const dragHandle = document.createElement('span');
-  dragHandle.type = 'button';
-  dragHandle.className = 'search-bar-drag-handle';
-  dragHandle.title = 'Перетащить строку поиска';
-  dragHandle.setAttribute('aria-label', 'Перетащить строку поиска');
-  dragHandle.textContent = '⠿';
+  const dragHandle = createObjectDragHandle('search-bar', 'Переместить строку поиска');
 
   // Выпадающий список
   const select = document.createElement('select');
@@ -440,11 +386,14 @@ function createSearchBarElement() {
   const input = document.createElement('input');
   input.type = 'text';
   input.className = 'search-bar-input';
-  input.placeholder = 'Поиск в интернете...';
+  input.placeholder = 'Поиск в интернете';
+  input.setAttribute('aria-label', input.placeholder);
 
   // Кнопка поиска (лупа)
   const searchBtn = document.createElement('button');
   searchBtn.className = 'search-bar-btn';
+  searchBtn.type = 'button';
+  searchBtn.setAttribute('aria-label', 'Найти');
   searchBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`;
 
   const performSearch = () => {
@@ -464,7 +413,7 @@ function createSearchBarElement() {
   div.appendChild(container);
 
   // Зоны изменения размера
-  const edges = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
+  const edges = ['e', 'w'];
   edges.forEach(edge => {
     const zone = document.createElement('div');
     zone.className = `resize-zone zone-${edge}`;
@@ -473,11 +422,7 @@ function createSearchBarElement() {
   });
 
   // Перетаскивание
-  dragHandle.addEventListener('mousedown', (e) => {
-    if (e.button !== 0) return;
-    e.preventDefault();
-    startDragSearchBar(e, div);
-  });
+  dragHandle.addEventListener('mousedown', e => startDragSearchBar(e, div));
 
   return div;
 }
@@ -486,8 +431,6 @@ function updateSearchBarElement(element) {
   element.style.left = searchBar.left + 'px';
   element.style.top = searchBar.top + 'px';
   element.style.width = searchBar.width + 'px';
-  searchBar.height = Math.min(Number(searchBar.height) || 40, 42);
-  element.style.height = searchBar.height + 'px';
   if (searchBar.color) element.style.setProperty('--widget-accent', searchBar.color);
   
   const select = element.querySelector('.search-engine-select');
