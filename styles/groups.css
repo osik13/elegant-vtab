@@ -268,3 +268,22 @@
   resize: none;
   outline: none;
 }
+
+:is(.note, .search-bar-widget) > .zone-se {
+  right: 0;
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+}
+:is(.note, .search-bar-widget) > .zone-se::after {
+  content: '';
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 7px;
+  height: 7px;
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  color: #a7a5bd;
+  pointer-events: none;
+}

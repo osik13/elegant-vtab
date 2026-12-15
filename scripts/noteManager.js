@@ -46,11 +46,12 @@ export function updateNotePosition(noteId, left, top) {
   notifyStateChanged();
 }
 
-export function updateNoteSize(noteId, width, height, left, top) {
+export function updateNoteSize(noteId, width, height, left, top, heightChanged = false) {
   const note = notes.find(n => n.id === noteId);
   if (note) {
     note.width = Math.max(MIN_NOTE_WIDTH, width);
-    note.height = Math.max(MIN_NOTE_HEIGHT, height);
+    note.height = heightChanged ? Math.max(MIN_NOTE_HEIGHT, height) : height;
+    if (heightChanged) note.manualHeight = true;
     note.left = left;
     note.top = top;
     saveNotes();

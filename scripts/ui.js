@@ -1,6 +1,7 @@
+import { saveSettings } from './storage.js';
 import { createObjectDeleteButton, createObjectDragHandle } from './objectControls.js';
 import { scheduleContentFit } from './contentFit.js';
-import { groups, settings, getSelectedGroupId, setSelectedGroup, notes, getSelectedNoteId, setSelectedNote, searchBar } from './state.js';
+import { groups, settings, updateSettings, getSelectedGroupId, setSelectedGroup, notes, getSelectedNoteId, setSelectedNote, searchBar } from './state.js';
 import { updateGroupTitle, deleteGroup } from './groupManager.js';
 import { deleteBookmark } from './bookmarkManager.js';
 import { getFaviconUrl } from './utils.js';
@@ -8,7 +9,7 @@ import { startDragGroup, startDragBookmark, startDragNote, startDragSearchBar } 
 import { startResizeGroup, startResizeNote, startResizeSearchBar } from './resize.js';
 import { openBookmarkModal, openEditBookmarkModal, openEditGroupModal } from './modals.js';
 import { addNote, deleteNote, updateNoteText, updateNoteTitle } from './noteManager.js';
-import { SEARCH_BAR_HEIGHT, SEARCH_ENGINES } from './constants.js';
+import { SEARCH_ENGINES } from './constants.js';
 
 const groupElements = new Map();
 const noteElements = new Map();
@@ -208,13 +209,7 @@ function createGroupElement(group) {
   
   div.append(header, bookmarksList);
   
-  const edges = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
-  edges.forEach(edge => {
-    const zone = document.createElement('div');
-    zone.className = `resize-zone zone-${edge}`;
-    zone.addEventListener('mousedown', (e) => startResizeGroup(e, group.id, div, edge));
-    div.appendChild(zone);
-  });
+  addResizeZones(div, (event, edge) => startResizeGroup(event, group.id, div, edge));
   
   header.addEventListener('mousedown', (e) => {
     if (e.button !== 0 || e.target.closest('input, button')) return;
@@ -267,6 +262,7 @@ export function renderAllNotes() {
 function createNoteElement(note) {
   const div = document.createElement('div');
   div.className = 'note';
+  div.classList.toggle('note-manual-height', note.manualHeight === true);
   div.dataset.objectType = 'note';
   div.hidden = !!note.hidden;
   if (note.color) div.style.setProperty('--widget-accent', note.color);
@@ -304,13 +300,7 @@ function createNoteElement(note) {
   
   div.append(header, textarea);
   
-  const edges = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
-  edges.forEach(edge => {
-    const zone = document.createElement('div');
-    zone.className = `resize-zone zone-${edge}`;
-    zone.addEventListener('mousedown', (e) => startResizeNote(e, note.id, div, edge));
-    div.appendChild(zone);
-  });
+  addResizeZones(div, (event, edge) => startResizeNote(event, note.id, div, edge));
   
   header.addEventListener('mousedown', (e) => {
     if (e.button !== 0 || e.target.closest('input, button')) return;
@@ -338,6 +328,7 @@ function updateNoteElement(noteEl, note) {
   noteEl.style.width = note.width + 'px';
   noteEl.style.height = note.height + 'px';
   noteEl.hidden = !!note.hidden;
+  noteEl.classList.toggle('note-manual-height', note.manualHeight === true);
   if (note.color) noteEl.style.setProperty('--widget-accent', note.color);
   
   const titleInput = noteEl.querySelector('.note-title');
@@ -351,92 +342,87 @@ function updateNoteElement(noteEl, note) {
 
 }
 
-// Создание поисковой строки (без рамок и границ)
-function createSearchBarElement() {
-  const div = document.createElement('div');
-  div.className = 'search-bar-widget';
-  div.dataset.objectType = 'search';
-  div.style.left = searchBar.left + 'px';
-  div.style.top = searchBar.top + 'px';
-  div.style.width = searchBar.width + 'px';
-  div.style.height = `${SEARCH_BAR_HEIGHT}px`;
-  if (searchBar.color) div.style.setProperty('--widget-accent', searchBar.color);
+function addResizeZones(element, resize) {
+  for (const edge of ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w']) {
+    const zone = document.createElement('div');
+    zone.className = `resize-zone zone-${edge}`;
+    if (edge === 'se') zone.title = 'Изменить размер';
+    zone.addEventListener('mousedown', event => resize(event, edge));
+    element.append(zone);
+  }
+}
 
+function selectedEngineKey() {
+  return Object.hasOwn(SEARCH_ENGINES, settings.searchEngine) ? settings.searchEngine : 'google';
+}
+
+function createSearchBarElement() {
+  const element = document.createElement('div');
+  element.className = 'search-bar-widget';
+  element.dataset.objectType = 'search';
   const container = document.createElement('div');
   container.className = 'search-bar-container';
-
   const dragHandle = createObjectDragHandle('search-bar', 'Переместить строку поиска');
+  dragHandle.addEventListener('mousedown', event => startDragSearchBar(event, element));
 
-  // Выпадающий список
+  const enginePicker = document.createElement('div');
+  enginePicker.className = 'search-engine-picker';
   const select = document.createElement('select');
   select.className = 'search-engine-select';
+  select.setAttribute('aria-label', 'Поисковая система');
   for (const [key, engine] of Object.entries(SEARCH_ENGINES)) {
-    const option = document.createElement('option');
-    option.value = key;
-    option.textContent = engine.name;
-    if (settings.searchEngine === key) option.selected = true;
-    select.appendChild(option);
+    select.append(new Option(engine.name, key));
   }
   select.addEventListener('change', () => {
-    settings.searchEngine = select.value;
-    import('./storage.js').then(m => m.saveSettings());
+    updateSettings({ searchEngine: select.value });
+    saveSettings();
   });
+  const icon = document.createElement('img');
+  icon.className = 'search-engine-icon';
+  icon.alt = '';
+  enginePicker.append(select, icon);
 
-  // Поле ввода
   const input = document.createElement('input');
   input.type = 'text';
   input.className = 'search-bar-input';
   input.placeholder = 'Поиск в интернете';
   input.setAttribute('aria-label', input.placeholder);
-
-  // Кнопка поиска (лупа)
-  const searchBtn = document.createElement('button');
-  searchBtn.className = 'search-bar-btn';
-  searchBtn.type = 'button';
-  searchBtn.setAttribute('aria-label', 'Найти');
-  searchBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`;
-
+  const search = document.createElement('button');
+  search.className = 'search-bar-btn';
+  search.type = 'button';
+  search.setAttribute('aria-label', 'Найти');
+  search.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`;
   const performSearch = () => {
     const query = input.value.trim();
-    if (!query) return;
-    const engine = SEARCH_ENGINES[settings.searchEngine] || SEARCH_ENGINES.google;
-    const url = engine.url + encodeURIComponent(query);
-    window.location.href = url;
+    if (query) window.location.href = SEARCH_ENGINES[selectedEngineKey()].url + encodeURIComponent(query);
   };
-
-  input.addEventListener('keypress', (e) => {
-    if (e.key === 'Enter') performSearch();
+  input.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !event.isComposing) performSearch();
   });
-  searchBtn.addEventListener('click', performSearch);
+  search.addEventListener('click', performSearch);
 
-  container.append(dragHandle, select, input, searchBtn);
-  div.appendChild(container);
-
-  // Зоны изменения размера
-  const edges = ['e', 'w'];
-  edges.forEach(edge => {
-    const zone = document.createElement('div');
-    zone.className = `resize-zone zone-${edge}`;
-    zone.addEventListener('mousedown', (e) => startResizeSearchBar(e, div, edge));
-    div.appendChild(zone);
+  const remove = createObjectDeleteButton('search-bar-delete', 'Убрать строку поиска', () => {
+    updateSettings({ showSearchBar: false });
+    saveSettings();
   });
-
-  // Перетаскивание
-  dragHandle.addEventListener('mousedown', e => startDragSearchBar(e, div));
-
-  return div;
+  container.append(dragHandle, enginePicker, input, search, remove);
+  element.append(container);
+  addResizeZones(element, (event, edge) => startResizeSearchBar(event, element, edge));
+  updateSearchBarElement(element);
+  return element;
 }
 
 function updateSearchBarElement(element) {
-  element.style.left = searchBar.left + 'px';
-  element.style.top = searchBar.top + 'px';
-  element.style.width = searchBar.width + 'px';
+  element.style.left = `${searchBar.left}px`;
+  element.style.top = `${searchBar.top}px`;
+  element.style.width = `${searchBar.width}px`;
+  element.style.height = `${searchBar.height}px`;
   if (searchBar.color) element.style.setProperty('--widget-accent', searchBar.color);
-  
+  const key = selectedEngineKey();
   const select = element.querySelector('.search-engine-select');
-  if (select && select.value !== settings.searchEngine) {
-    select.value = settings.searchEngine;
-  }
+  if (select.value !== key) select.value = key;
+  const icon = element.querySelector('.search-engine-icon');
+  if (icon.getAttribute('src') !== SEARCH_ENGINES[key].icon) icon.src = SEARCH_ENGINES[key].icon;
 }
 
 export function renderSearchBar() {

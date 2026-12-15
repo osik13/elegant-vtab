@@ -8,9 +8,8 @@ export function updateSearchBarPosition(left, top) {
   notifyStateChanged();
 }
 
-export function updateSearchBarSize(width, left) {
-  searchBar.width = width;
-  searchBar.left = left;
+export function updateSearchBarSize(width, height, left, top) {
+  Object.assign(searchBar, { width, height, left, top });
   saveSearchBar();
   notifyStateChanged();
 }

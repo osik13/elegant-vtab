@@ -65,7 +65,7 @@
   box-shadow: 0 12px 30px rgb(4 2 10 / calc(0.46 * var(--object-detail)));
 }
 
-[data-theme="midnight"] .search-bar-widget { border-radius: 999px; }
+[data-theme="midnight"] .search-bar-widget { border-radius: 18px; }
 [data-theme="midnight"] :is(.search-engine-select, .search-bar-btn) { background: rgb(181 126 222 / 0.12); }
 [data-theme="midnight"] .search-bar-btn:hover { background: rgb(181 126 222 / 0.26); }
 

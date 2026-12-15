@@ -1,6 +1,6 @@
 import {
   DEFAULT_OPACITY, DEFAULT_THEME, DEFAULT_SEARCH_ENGINE, DEFAULT_SHOW_SEARCH_BAR, SEARCH_ENGINES,
-  SEARCH_BAR_HEIGHT, MIN_SEARCH_BAR_WIDTH, STORAGE_KEYS
+  SEARCH_BAR_HEIGHT, MIN_SEARCH_BAR_WIDTH, MIN_SEARCH_BAR_HEIGHT, STORAGE_KEYS
 } from './constants.js';
 import { getWidgets } from './widgets.js';
 import { getBackgroundSettings } from './backgrounds.js';
@@ -79,7 +79,8 @@ function readGroup(entry) {
 
 function readNote(entry) {
   const note = record(entry, 'заметка');
-  return { ...geometry(note, 260, 200), id: note.id, title: text(note.title, 'Заметка'), text: text(note.text) };
+  return { ...geometry(note, 260, 200), id: note.id, title: text(note.title, 'Заметка'),
+    text: text(note.text), manualHeight: note.manualHeight === true };
 }
 
 function readTodo(value) {
@@ -152,7 +153,8 @@ export function parseBackup(json) {
     backup.widgets = list(data.widgets, 'виджеты').map(readWidget).filter(Boolean);
     backup.searchBar = {
       ...geometry(search, 330, SEARCH_BAR_HEIGHT), id: 'searchBar',
-      width: Math.max(MIN_SEARCH_BAR_WIDTH, number(search.width, 330)), height: SEARCH_BAR_HEIGHT
+      width: Math.max(MIN_SEARCH_BAR_WIDTH, number(search.width, 330)),
+      height: Math.max(MIN_SEARCH_BAR_HEIGHT, number(search.height, SEARCH_BAR_HEIGHT))
     };
     backup.background = { type: 'gradient', intensity: number(background.intensity, 50) };
   }

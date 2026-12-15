@@ -1,4 +1,4 @@
-import { TODO_GROUP_ID, DEFAULT_OPACITY, DEFAULT_THEME, DEFAULT_SEARCH_ENGINE, DEFAULT_SHOW_SEARCH_BAR, SEARCH_BAR_HEIGHT } from './constants.js';
+import { TODO_GROUP_ID, DEFAULT_OPACITY, DEFAULT_THEME, DEFAULT_SEARCH_ENGINE, DEFAULT_SHOW_SEARCH_BAR, SEARCH_BAR_HEIGHT, MIN_SEARCH_BAR_HEIGHT, MIN_SEARCH_BAR_WIDTH } from './constants.js';
 
 // Группы закладок
 export let groups = [];
@@ -101,7 +101,9 @@ export function updateSettings(newSettings) {
   notifyStateChanged();
 }
 export function updateSearchBar(newSearchBar) {
-  Object.assign(searchBar, newSearchBar, { height: SEARCH_BAR_HEIGHT });
+  Object.assign(searchBar, newSearchBar);
+  searchBar.height = Math.max(MIN_SEARCH_BAR_HEIGHT, Number(searchBar.height) || SEARCH_BAR_HEIGHT);
+  searchBar.width = Math.max(MIN_SEARCH_BAR_WIDTH, Number(searchBar.width) || 330);
   notifyStateChanged();
 }
 

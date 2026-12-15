@@ -1,7 +1,7 @@
 .search-bar-widget {
   position: absolute;
   border: 1px solid;
-  border-radius: 999px;
+  border-radius: 18px;
   transition: box-shadow 0.18s, backdrop-filter 0.18s;
   overflow: visible;
 }
@@ -20,7 +20,20 @@
   border-radius: 50%;
   cursor: grab;
 }
+.search-engine-picker {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  padding-inline-end: 4px;
+}
+.search-engine-icon {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
 .search-engine-select {
+  field-sizing: content;
   max-width: 90px;
   height: 26px;
   padding: 0 5px;
@@ -58,6 +71,14 @@
 .search-bar-btn:hover { background: rgb(255 255 255 / 0.14); }
 .search-bar-btn svg { width: 14px; height: 14px; }
 .search-bar-container :focus-visible { outline: 1px solid currentColor; outline-offset: -2px; }
-.search-bar-widget .zone-e, .search-bar-widget .zone-w { top: 8px; bottom: 8px; width: 8px; }
+.search-bar-delete {
+  flex: 0 0 26px;
+  height: 26px;
+  margin-inline-end: 4px;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.search-bar-delete:hover { background: rgb(255 255 255 / 0.1); }
+.search-bar-widget .zone-e, .search-bar-widget .zone-w { top: 8px; bottom: 12px; width: 8px; }
 .search-bar-widget .zone-e { right: -5px; }
 .search-bar-widget .zone-w { left: -5px; }

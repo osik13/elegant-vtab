@@ -12,7 +12,7 @@ function fitContent() {
   const workspace = document.getElementById('workspace');
   const blocks = [...workspace.querySelectorAll(':scope > :is(.group, .note, .widget, .search-bar-widget)')];
   const visible = blocks.filter(block => block.offsetWidth > 0);
-  const candidates = visible.filter(block => block.matches('.group:not(.todo-group), .note')
+  const candidates = visible.filter(block => block.matches('.group:not(.todo-group), .note:not(.note-manual-height)')
     && !block.matches('.dragging, .content-resizing'));
   for (const block of candidates) block.style.removeProperty('--fitted-height');
 

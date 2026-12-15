@@ -1,148 +1,102 @@
-import { MIN_SEARCH_BAR_WIDTH } from './constants.js';
+import {
+  MIN_GROUP_HEIGHT, MIN_GROUP_WIDTH, MIN_NOTE_HEIGHT, MIN_NOTE_WIDTH,
+  MIN_SEARCH_BAR_HEIGHT, MIN_SEARCH_BAR_WIDTH, MIN_TODO_HEIGHT, MIN_TODO_WIDTH
+} from './constants.js';
 import { scheduleContentFit } from './contentFit.js';
-import { groups, notes, searchBar } from './state.js';
-import { todoGroup } from './state.js';
+import { groups, notes, searchBar, todoGroup } from './state.js';
 import { updateGroupSize } from './groupManager.js';
 import { updateTodoSize } from './todoManager.js';
 import { updateNoteSize } from './noteManager.js';
 import { updateSearchBarSize } from './searchBarManager.js';
 
-let resizeState = {
-  active: false,
-  type: null,
-  groupId: null,
-  startX: 0, startY: 0,
-  startWidth: 0, startHeight: 0,
-  startLeft: 0, startTop: 0,
-  edge: null,
-  element: null
-};
+let resizing = false;
 
-export function startResizeGroup(e, groupId, groupElement, edge) {
-  e.preventDefault();
-  const group = groups.find(g => g.id === groupId);
-  if (!group) return;
-  resizeState.active = true;
-  resizeState.type = 'group';
-  resizeState.groupId = groupId;
-  resizeState.edge = edge;
-  resizeState.startX = e.clientX;
-  resizeState.startY = e.clientY;
-  resizeState.startWidth = group.width;
-  resizeState.startHeight = edge === 'e' || edge === 'w' ? group.height : groupElement.offsetHeight;
-  groupElement.classList.add('content-resizing');
-  resizeState.startLeft = group.left;
-  resizeState.startTop = group.top;
-  resizeState.element = groupElement;
-  window.addEventListener('mousemove', onResizeMove);
-  window.addEventListener('mouseup', onResizeEnd);
-}
+function startResize(event, object, element, edge, minWidth, minHeight, save) {
+  if (event.button !== 0 || resizing || !object || !element) return;
+  event.preventDefault();
+  resizing = true;
+  const { clientX, clientY } = event;
+  const start = { left: object.left, top: object.top, width: object.width, height: element.offsetHeight };
+  const horizontal = edge.includes('e') || edge.includes('w');
+  const vertical = edge.includes('n') || edge.includes('s');
+  element.classList.add('content-resizing');
 
-export function startResizeTodo(e, edge) {
-  e.preventDefault();
-  resizeState.active = true;
-  resizeState.type = 'todo';
-  resizeState.edge = edge;
-  resizeState.startX = e.clientX;
-  resizeState.startY = e.clientY;
-  resizeState.startWidth = todoGroup.width;
-  resizeState.startHeight = todoGroup.height;
-  resizeState.startLeft = todoGroup.left;
-  resizeState.startTop = todoGroup.top;
-  window.addEventListener('mousemove', onResizeMove);
-  window.addEventListener('mouseup', onResizeEnd);
-}
-
-export function startResizeNote(e, noteId, noteElement, edge) {
-  e.preventDefault();
-  const note = notes.find(n => n.id === noteId);
-  if (!note) return;
-  resizeState.active = true;
-  resizeState.type = 'note';
-  resizeState.groupId = noteId;
-  resizeState.edge = edge;
-  resizeState.startX = e.clientX;
-  resizeState.startY = e.clientY;
-  resizeState.startWidth = note.width;
-  resizeState.startHeight = edge === 'e' || edge === 'w' ? note.height : noteElement.offsetHeight;
-  noteElement.classList.add('content-resizing');
-  resizeState.startLeft = note.left;
-  resizeState.startTop = note.top;
-  resizeState.element = noteElement;
-  window.addEventListener('mousemove', onResizeMove);
-  window.addEventListener('mouseup', onResizeEnd);
-}
-
-export function startResizeSearchBar(e, searchBarElement, edge) {
-  if (e.button !== 0) return;
-  e.preventDefault();
-  resizeState.active = true;
-  resizeState.type = 'searchBar';
-  resizeState.edge = edge;
-  resizeState.startX = e.clientX;
-  resizeState.startY = e.clientY;
-  resizeState.startWidth = searchBar.width;
-  resizeState.startLeft = searchBar.left;
-  resizeState.element = searchBarElement;
-  window.addEventListener('mousemove', onResizeMove);
-  window.addEventListener('mouseup', onResizeEnd);
-}
-
-function onResizeMove(e) {
-  if (!resizeState.active) return;
-  const dx = e.clientX - resizeState.startX;
-  if (resizeState.type === 'searchBar') {
-    const fromLeft = resizeState.edge === 'w';
-    const width = Math.max(MIN_SEARCH_BAR_WIDTH, resizeState.startWidth + (fromLeft ? -dx : dx));
-    const left = fromLeft ? resizeState.startLeft + resizeState.startWidth - width : resizeState.startLeft;
-    updateSearchBarSize(width, left);
-    return;
+  function preview(event) {
+    const dx = event.clientX - clientX;
+    const dy = event.clientY - clientY;
+    const width = horizontal && dx
+      ? Math.max(minWidth, start.width + (edge.includes('w') ? -dx : dx))
+      : start.width;
+    const height = vertical && dy
+      ? Math.max(minHeight, start.height + (edge.includes('n') ? -dy : dy))
+      : start.height;
+    const left = edge.includes('w') ? start.left + start.width - width : start.left;
+    const top = edge.includes('n') ? start.top + start.height - height : start.top;
+    element.style.left = `${left}px`;
+    element.style.top = `${top}px`;
+    element.style.width = `${width}px`;
+    if (vertical) {
+      element.style.removeProperty('--fitted-height');
+      element.style.height = `${height}px`;
+    }
+    return { width, height, left, top };
   }
-  const dy = e.clientY - resizeState.startY;
-  let newWidth = resizeState.startWidth;
-  let newHeight = resizeState.startHeight;
-  let newLeft = resizeState.startLeft;
-  let newTop = resizeState.startTop;
-  const edge = resizeState.edge;
-  if (edge.includes('n') || edge.includes('s')) resizeState.element?.style.removeProperty('--fitted-height');
-  if (edge.includes('e')) newWidth = Math.max(200, resizeState.startWidth + dx);
-  if (edge.includes('w')) { newWidth = Math.max(200, resizeState.startWidth - dx); newLeft = resizeState.startLeft + dx; }
-  if (edge.includes('s')) newHeight = Math.max(120, resizeState.startHeight + dy);
-  if (edge.includes('n')) { newHeight = Math.max(120, resizeState.startHeight - dy); newTop = resizeState.startTop + dy; }
-  
-  if (resizeState.type === 'group') {
-    updateGroupSize(resizeState.groupId, newWidth, newHeight, newLeft, newTop);
-    if (resizeState.element) {
-      resizeState.element.style.width = newWidth + 'px';
-      resizeState.element.style.height = newHeight + 'px';
-      resizeState.element.style.left = newLeft + 'px';
-      resizeState.element.style.top = newTop + 'px';
-    }
-  } else if (resizeState.type === 'todo') {
-    updateTodoSize(newWidth, newHeight, newLeft, newTop);
-    const todoEl = document.getElementById('todoGroup');
-    if (todoEl) {
-      todoEl.style.width = newWidth + 'px';
-      todoEl.style.height = newHeight + 'px';
-      todoEl.style.left = newLeft + 'px';
-      todoEl.style.top = newTop + 'px';
-    }
-  } else if (resizeState.type === 'note') {
-    updateNoteSize(resizeState.groupId, newWidth, newHeight, newLeft, newTop);
-    if (resizeState.element) {
-      resizeState.element.style.width = newWidth + 'px';
-      resizeState.element.style.height = newHeight + 'px';
-      resizeState.element.style.left = newLeft + 'px';
-      resizeState.element.style.top = newTop + 'px';
-    }
 
+  function finish() {
+    resizing = false;
+    element.classList.remove('content-resizing');
+    window.removeEventListener('mousemove', preview);
+    window.removeEventListener('mouseup', release);
+    window.removeEventListener('blur', cancel);
+    window.removeEventListener('keydown', onKeyDown);
+    scheduleContentFit();
   }
+
+  function cancel() {
+    finish();
+    element.style.left = `${object.left}px`;
+    element.style.top = `${object.top}px`;
+    element.style.width = `${object.width}px`;
+    element.style.height = `${object.height}px`;
+  }
+
+  function release(event) {
+    if (event.button !== 0) return;
+    const { width, height, left, top } = preview(event);
+    const heightChanged = height !== start.height;
+    if (width === start.width && !heightChanged) {
+      cancel();
+      return;
+    }
+    finish();
+    save(width, heightChanged ? height : object.height, left, top, heightChanged);
+  }
+
+  function onKeyDown(event) {
+    if (event.key === 'Escape') cancel();
+  }
+
+  window.addEventListener('mousemove', preview);
+  window.addEventListener('mouseup', release);
+  window.addEventListener('blur', cancel);
+  window.addEventListener('keydown', onKeyDown);
 }
 
-function onResizeEnd() {
-  resizeState.active = false;
-  resizeState.element?.classList.remove('content-resizing');
-  scheduleContentFit();
-  window.removeEventListener('mousemove', onResizeMove);
-  window.removeEventListener('mouseup', onResizeEnd);
+export function startResizeGroup(event, id, element, edge) {
+  startResize(event, groups.find(group => group.id === id), element, edge, MIN_GROUP_WIDTH, MIN_GROUP_HEIGHT,
+    (width, height, left, top) => updateGroupSize(id, width, height, left, top));
+}
+
+export function startResizeNote(event, id, element, edge) {
+  startResize(event, notes.find(note => note.id === id), element, edge, MIN_NOTE_WIDTH, MIN_NOTE_HEIGHT,
+    (width, height, left, top, heightChanged) => updateNoteSize(id, width, height, left, top, heightChanged));
+}
+
+export function startResizeSearchBar(event, element, edge) {
+  startResize(event, searchBar, element, edge, MIN_SEARCH_BAR_WIDTH, MIN_SEARCH_BAR_HEIGHT, updateSearchBarSize);
+}
+
+export function startResizeTodo(event, edge) {
+  const element = document.getElementById('todoGroup');
+  startResize(event, todoGroup, element, edge, MIN_TODO_WIDTH, MIN_TODO_HEIGHT, updateTodoSize);
 }
