@@ -21,8 +21,15 @@ Elegant VTab 4.1.2
 - Новые группы, заметки и виджеты размещаются в ближайшем свободном месте.
 - Календарь можно листать по месяцам кнопками «‹» и «›».
 
-Google Calendar:
-- Синхронизация с Google Calendar пока не включена. Для неё необходимы OAuth Client ID проекта Google Cloud, настройка OAuth consent screen и разрешения Calendar API. В архиве нет этих пользовательских OAuth-реквизитов, поэтому я не стал добавлять фиктивную авторизацию.
+Google Календарь:
+- Виджет читает события из календарей, доступных аккаунту, и создаёт события в выбранном календаре с правом записи. События остаются в Google Календаре. Elegant VTab не сохраняет копии событий и токены в резервных копиях или Chrome Storage.
+- Чтобы включить интеграцию, включите Google Calendar API в Google Cloud, настройте Google Auth Platform в режиме External / Testing и добавьте свой Google-аккаунт в тестовые пользователи.
+- Создайте OAuth Client ID типа Chrome Extension для ID установленного расширения из chrome://extensions. Для опубликованной сборки используйте ID и публичный ключ из Chrome Web Store Developer Dashboard.
+- В manifest.json добавьте объект "oauth2" с полями "client_id" (выданный Client ID) и "scopes" (массив из двух значений):
+  https://www.googleapis.com/auth/calendar.calendarlist.readonly
+  https://www.googleapis.com/auth/calendar.events
+- Перезагрузите расширение в chrome://extensions, добавьте Google Календарь и нажмите «Подключить Google».
+- Инструкция Chrome: https://developer.chrome.com/docs/extensions/how-to/integrate/oauth
 
 Примечания:
 - Закладки и данные рабочего пространства хранятся локально в Chrome Storage.

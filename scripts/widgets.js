@@ -1,3 +1,4 @@
+import { disposeCalendarWidget, initGoogleCalendar, renderCalendarWidget } from './calendarWidget.js';
 import { settings, updateSettings } from './state.js';
 import { saveSettings } from './storage.js';
 import { findFreePosition } from './placement.js';
@@ -15,7 +16,7 @@ function persist() {
 }
 function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
 function newWidget(type) {
-  const defaults = { clock: ['Часы', 230, 170, 220, 118], calendar: ['Календарь', 470, 170, 250, 280], weather: ['Погода', 740, 170, 230, 170], timer: ['Таймер', 990, 170, 240, 190] };
+  const defaults = { clock: ['Часы', 230, 170, 220, 118], calendar: ['Google Календарь', 470, 170, 310, 420], weather: ['Погода', 740, 170, 230, 170], timer: ['Таймер', 990, 170, 240, 190] };
   const d = defaults[type];
   const pos = findFreePosition(d[3], d[4], d[1], d[2]);
   return { id: `w-${Date.now()}-${Math.random().toString(36).slice(2,7)}`, type, title: d[0], left: pos.left, top: pos.top, width: d[3], height: d[4], locked: false, hidden: false, color: '', city: 'Stockholm', seconds: 300, remaining: 300, running: false, mode: 'timer' };
@@ -25,6 +26,7 @@ export async function initWidgets() {
   workspace = document.getElementById('workspace');
   const result = await chrome.storage.local.get(KEY);
   widgets = Array.isArray(result[KEY]) ? result[KEY] : [];
+  initGoogleCalendar();
   widgets.forEach(renderWidget);
   const picker = document.getElementById('widgetPicker');
   picker.addEventListener('click', e => {
@@ -38,7 +40,6 @@ export async function initWidgets() {
     if (!document.hidden) widgets.filter(w => w.type === 'clock').forEach(w => updateClock(w.id));
   });
   setInterval(() => widgets.filter(w => w.type === 'clock' && !w.hidden).forEach(w => updateClock(w.id)), 1000);
-  setInterval(() => widgets.filter(w => w.type === 'calendar' && !w.hidden).forEach(w => updateCalendar(w.id)), 60000);
   setInterval(() => widgets.filter(w => w.type === 'timer' && w.running && !w.hidden).forEach(tickTimer), 1000);
 }
 
@@ -61,7 +62,7 @@ function renderWidget(w) {
   if (w.hidden) el.hidden = true;
   if (w.locked) el.classList.add('is-locked');
   const head = $('header', 'widget-header');
-  const title = $('span', 'widget-title', w.title);
+  const title = $('span', 'widget-title', w.type === 'calendar' ? 'Google Календарь' : w.title);
   const lock = $('span', 'widget-lock', w.locked ? '🔒' : '');
   head.append(title, lock); el.append(head);
   const body = $('div', 'widget-body'); body.dataset.widgetBody = '';
@@ -78,16 +79,7 @@ function renderWidgetBody(w, body) {
     body.append($('div','widget-clock-time'), $('div','widget-clock-date'));
     updateClock(w.id);
   } else if (w.type === 'calendar') {
-    const nav = $('div','widget-calendar-nav');
-    const prev = $('button','widget-small-btn','‹');
-    const next = $('button','widget-small-btn','›');
-    const label = $('div','widget-calendar-label');
-    prev.title = 'Предыдущий месяц'; next.title = 'Следующий месяц';
-    prev.addEventListener('click', () => { w.calendarOffset = (w.calendarOffset || 0) - 1; updateCalendar(w.id); persist(); });
-    next.addEventListener('click', () => { w.calendarOffset = (w.calendarOffset || 0) + 1; updateCalendar(w.id); persist(); });
-    nav.append(prev,label,next);
-    body.append(nav, $('div','widget-calendar-grid'));
-    updateCalendar(w.id);
+    renderCalendarWidget(w, body, persist);
   } else if (w.type === 'weather') {
     const city = $('div','widget-weather-city',w.city || 'Город не выбран');
     const info = $('div','widget-weather-info','Загрузка погоды…');
@@ -113,16 +105,6 @@ function updateClock(id) {
   const now = new Date(); const time = el.querySelector('.widget-clock-time'); const date = el.querySelector('.widget-clock-date');
   if (time) time.textContent = now.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
   if (date) date.textContent = now.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
-}
-function updateCalendar(id) {
-  const w = widgets.find(x => x.id === id); const el = document.querySelector(`[data-widget-id="${id}"]`); if (!w || !el) return;
-  const now = new Date(); const view = new Date(now.getFullYear(), now.getMonth() + (w.calendarOffset || 0), 1); const year=view.getFullYear(), month=view.getMonth();
-  const label=el.querySelector('.widget-calendar-label'); const grid=el.querySelector('.widget-calendar-grid'); if (!grid) return;
-  label.textContent=view.toLocaleDateString('ru-RU',{month:'long',year:'numeric'});
-  grid.replaceChildren(); ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].forEach(d=>grid.append($('span','calendar-weekday',d)));
-  const offset=(new Date(year,month,1).getDay()+6)%7; const count=new Date(year,month+1,0).getDate();
-  for(let i=0;i<offset;i++) grid.append($('span','calendar-empty'));
-  for(let day=1;day<=count;day++) grid.append($('span',`calendar-day${day===now.getDate() && year===now.getFullYear() && month===now.getMonth()?' today':''}`,String(day)));
 }
 async function loadWeather(w, target) {
   target.textContent='Загрузка погоды…';
@@ -165,5 +147,11 @@ function startWidgetResize(e,w,el,edge) {
 }
 
 export function getWidgets() { return widgets; }
-export function deleteWidget(id) { widgets=widgets.filter(w=>w.id!==id); document.querySelector(`[data-widget-id="${id}"]`)?.remove(); persist(); }
+export function deleteWidget(id) {
+  const node = document.querySelector(`[data-widget-id="${id}"]`);
+  disposeCalendarWidget(node?.querySelector('[data-widget-body]'));
+  widgets = widgets.filter(widget => widget.id !== id);
+  node?.remove();
+  persist();
+}
 export function saveWidgets() { persist(); }

@@ -65,3 +65,74 @@
   border-radius: 6px;
   font-size: 1rem;
 }
+
+.google-calendar {
+  justify-content: flex-start;
+  padding: 8px;
+  overflow: auto;
+  text-align: left;
+  scrollbar-width: thin;
+}
+.google-calendar [hidden] { display: none; }
+.calendar-controls { display: flex; align-items: center; gap: 5px; }
+.calendar-status { margin: 0; font-size: 0.75rem; line-height: 1.4; }
+.calendar-status:empty { display: none; }
+.google-calendar .widget-calendar-grid { flex: 0 0 auto; }
+.google-calendar .calendar-day {
+  position: relative;
+  padding: 1px 3px 4px;
+  color: inherit;
+  background: transparent;
+  border-color: transparent;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.google-calendar .calendar-day[aria-pressed="true"] { border-color: var(--night-accent, #8b9bb4); }
+.google-calendar .calendar-day.has-events::after {
+  content: '';
+  position: absolute;
+  bottom: 1px;
+  left: calc(50% - 2px);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--night-accent, #a4baff);
+  pointer-events: none;
+}
+.calendar-agenda {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  width: 100%;
+  gap: 5px;
+  padding-top: 7px;
+  border-top: 1px solid rgb(255 255 255 / 0.14);
+}
+.calendar-agenda-title { font-size: 0.8rem; }
+.calendar-event-list { display: grid; grid-column: 1 / -1; gap: 5px; list-style: none; }
+.calendar-event { display: grid; gap: 2px; padding: 5px 7px; background: rgb(255 255 255 / 0.055); border-radius: 5px; }
+.calendar-event-link, .calendar-event-meta { overflow-wrap: anywhere; }
+.calendar-event-link { color: inherit; font-size: 0.8rem; }
+.calendar-event-meta { opacity: 0.8; font-size: 0.7rem; }
+.calendar-event-dialog {
+  margin: auto;
+  width: min(440px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  color: #eee;
+  border: 1px solid #494950;
+}
+.calendar-event-dialog::backdrop { background: rgb(0 0 0 / 0.57); }
+.calendar-event-dialog form, .calendar-event-dates { display: grid; gap: 6px; }
+.calendar-event-dialog form { gap: 8px; }
+.calendar-event-dialog label { font-size: 0.8rem; }
+.calendar-event-dialog select {
+  padding: 8px;
+  color: inherit;
+  background: var(--night-tint, #333);
+  border: 1px solid var(--night-line, #555);
+  border-radius: 8px;
+}
+.calendar-event-dialog .calendar-all-day { display: flex; align-items: center; gap: 8px; }
+.calendar-event-dialog input[type="checkbox"] { width: auto; margin: 0; }
+.calendar-event-dialog input:not([type="checkbox"]), .calendar-event-dialog textarea { margin: 0; }
+.calendar-event-dialog button:disabled { opacity: 0.65; cursor: wait; }
