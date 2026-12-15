@@ -1,7 +1,7 @@
 .group {
   position: absolute;
   min-width: 200px;
-  min-height: 120px;
+  min-height: max(120px, var(--fitted-height, 0px));
   background: rgba(28,28,30,0.85);
   backdrop-filter: blur(var(--group-blur, 16px));
   border-radius: 20px;
@@ -13,10 +13,6 @@
   overflow: visible;
 }
 .group:active { cursor: grabbing; }
-.group.selected {
-  outline: 2px solid #4a4a5a;
-  outline-offset: 2px;
-}
 .group.workspace-front, .note.workspace-front { z-index: 1; }
 .group.dragging {
   box-shadow: 0 18px 38px rgba(0,0,0,.34);
@@ -41,7 +37,7 @@
 }
 .group-header:active { cursor: grabbing; }
 
-.group-drag-handle {
+.object-drag-handle {
   display: grid;
   flex: 0 0 24px;
   height: 24px;
@@ -49,14 +45,14 @@
   color: #aaa;
   border-radius: 6px;
 }
-.group-drag-handle::before {
+.object-drag-handle::before {
   content: '';
   width: 10px;
   height: 14px;
   background: radial-gradient(circle, currentColor 1.15px, transparent 1.4px) 0 0 / 5px 5px;
 }
-.group-drag-handle:hover { background: rgba(255,255,255,0.09); }
-.is-locked .group-drag-handle { opacity: 0.3; }
+.object-drag-handle:hover { background: rgba(255,255,255,0.09); }
+.is-locked .object-drag-handle { opacity: 0.3; }
 
 .group-title {
   font-weight: 600;
@@ -88,6 +84,8 @@
 .delete-group-btn:hover { color: #ff8a7a; }
 
 .bookmarks-list {
+  min-height: 0;
+  overflow-x: hidden;
   padding: 8px 0 12px;
   flex: 1;
   overflow-y: auto;
@@ -103,7 +101,7 @@
   margin: 4px 8px;
   border-radius: 12px;
   cursor: grab;
-  transition: background 0.15s, transform 0.1s, opacity 0.15s;
+  transition: transform 0.1s, opacity 0.15s;
   background: rgba(255,255,255,0.02);
 }
 .bookmark-item.drop-before::after,
@@ -123,12 +121,6 @@
   opacity: 0.4;
   transform: scale(0.96);
 }
-.bookmark-item.selected {
-  background: rgba(90,110,138,0.3);
-  outline: 1px solid #5a6e8a;
-}
-.bookmark-item:hover { background: rgba(255,255,255,0.08); }
-
 .bookmark-info {
   display: flex;
   align-items: center;
@@ -216,6 +208,7 @@
 
 .note {
   position: absolute;
+  min-height: var(--fitted-height, 0px);
   background: rgba(28,28,30,0.85);
   backdrop-filter: blur(12px);
   border-radius: 16px;
@@ -239,8 +232,8 @@
   padding: 8px 12px;
   background: rgba(40,40,45,0.9);
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  gap: 8px;
   cursor: grab;
   border-bottom: 1px solid rgba(255,255,255,0.1);
 }
@@ -253,7 +246,8 @@
   background: transparent;
   border: none;
   outline: none;
-  width: 80%;
+  flex: 1;
+  min-width: 0;
   cursor: text;
 }
 .note-delete {
@@ -267,6 +261,7 @@
 
 .note-textarea {
   flex: 1;
+  min-height: 0;
   background: rgba(0,0,0,0.2);
   color: #ddd;
   border: none;
@@ -275,7 +270,4 @@
   font-size: 0.85rem;
   resize: none;
   outline: none;
-}
-.group.selected, .note.selected {
-  z-index: 100;
 }

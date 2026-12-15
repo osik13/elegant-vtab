@@ -1,7 +1,7 @@
-import { disposeCalendarWidget, initGoogleCalendar, renderCalendarWidget } from './calendarWidget.js';
 import { settings, updateSettings } from './state.js';
 import { saveSettings } from './storage.js';
 import { findFreePosition } from './placement.js';
+import { scheduleContentFit } from './contentFit.js';
 
 const KEY = 'elegantWidgets';
 let widgets = [];
@@ -16,7 +16,7 @@ function persist() {
 }
 function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
 function newWidget(type) {
-  const defaults = { clock: ['Часы', 230, 170, 220, 118], calendar: ['Google Календарь', 470, 170, 310, 420], weather: ['Погода', 740, 170, 230, 170], timer: ['Таймер', 990, 170, 240, 190] };
+  const defaults = { clock: ['Часы', 230, 170, 220, 118], weather: ['Погода', 740, 170, 230, 170], timer: ['Таймер', 990, 170, 240, 190] };
   const d = defaults[type];
   const pos = findFreePosition(d[3], d[4], d[1], d[2]);
   return { id: `w-${Date.now()}-${Math.random().toString(36).slice(2,7)}`, type, title: d[0], left: pos.left, top: pos.top, width: d[3], height: d[4], locked: false, hidden: false, color: '', city: 'Stockholm', seconds: 300, remaining: 300, running: false, mode: 'timer' };
@@ -25,8 +25,9 @@ function newWidget(type) {
 export async function initWidgets() {
   workspace = document.getElementById('workspace');
   const result = await chrome.storage.local.get(KEY);
-  widgets = Array.isArray(result[KEY]) ? result[KEY] : [];
-  initGoogleCalendar();
+  const savedWidgets = Array.isArray(result[KEY]) ? result[KEY] : [];
+  widgets = savedWidgets.filter(widget => widget.type !== 'calendar');
+  if (widgets.length !== savedWidgets.length) await chrome.storage.local.set({ [KEY]: widgets });
   widgets.forEach(renderWidget);
   const picker = document.getElementById('widgetPicker');
   picker.addEventListener('click', e => {
@@ -52,17 +53,18 @@ function addWidget(type) {
   const widget = newWidget(type);
   widgets.push(widget);
   renderWidget(widget);
+  scheduleContentFit();
   persist();
 }
 
 function renderWidget(w) {
   if (document.querySelector(`[data-widget-id="${w.id}"]`)) return;
   const el = $('section', 'widget'); el.dataset.widgetId = w.id; el.dataset.objectType = 'widget';
-  el.style.cssText = `left:${w.left}px;top:${w.top}px;width:${w.width}px;height:${w.height}px;--object-opacity:${settings.globalOpacity ?? 0.85};${w.color ? `--widget-accent:${w.color};` : ''}`;
+  el.style.cssText = `left:${w.left}px;top:${w.top}px;width:${w.width}px;height:${w.height}px;${w.color ? `--widget-accent:${w.color};` : ''}`;
   if (w.hidden) el.hidden = true;
   if (w.locked) el.classList.add('is-locked');
   const head = $('header', 'widget-header');
-  const title = $('span', 'widget-title', w.type === 'calendar' ? 'Google Календарь' : w.title);
+  const title = $('span', 'widget-title', w.title);
   const lock = $('span', 'widget-lock', w.locked ? '🔒' : '');
   head.append(title, lock); el.append(head);
   const body = $('div', 'widget-body'); body.dataset.widgetBody = '';
@@ -78,8 +80,6 @@ function renderWidgetBody(w, body) {
   if (w.type === 'clock') {
     body.append($('div','widget-clock-time'), $('div','widget-clock-date'));
     updateClock(w.id);
-  } else if (w.type === 'calendar') {
-    renderCalendarWidget(w, body, persist);
   } else if (w.type === 'weather') {
     const city = $('div','widget-weather-city',w.city || 'Город не выбран');
     const info = $('div','widget-weather-info','Загрузка погоды…');
@@ -123,7 +123,7 @@ function startWidgetDrag(e,w,el) {
   if(e.button!==0 || w.locked || e.target.closest('button,input')) return;
   e.preventDefault(); const sx=e.clientX,sy=e.clientY,ox=w.left,oy=w.top; el.classList.add('dragging');
   const move=ev=>{w.left=clamp(ox+ev.clientX-sx,0,Math.max(0,innerWidth-el.offsetWidth));w.top=clamp(oy+ev.clientY-sy,0,Math.max(0,innerHeight-50));el.style.left=w.left+'px';el.style.top=w.top+'px';};
-  const end=()=>{removeEventListener('mousemove',move);removeEventListener('mouseup',end);el.classList.remove('dragging');persist();};
+  const end=()=>{removeEventListener('mousemove',move);removeEventListener('mouseup',end);el.classList.remove('dragging');scheduleContentFit();persist();};
   addEventListener('mousemove',move);addEventListener('mouseup',end,{once:true});
 }
 
@@ -142,16 +142,16 @@ function startWidgetResize(e,w,el,edge) {
     w.width=width; w.height=height; w.left=left; w.top=top;
     el.style.width=width+'px'; el.style.height=height+'px'; el.style.left=left+'px'; el.style.top=top+'px';
   };
-  const end=()=>{removeEventListener('mousemove',move);removeEventListener('mouseup',end);el.classList.remove('resizing');persist();};
+  const end=()=>{removeEventListener('mousemove',move);removeEventListener('mouseup',end);el.classList.remove('resizing');scheduleContentFit();persist();};
   addEventListener('mousemove',move); addEventListener('mouseup',end,{once:true});
 }
 
 export function getWidgets() { return widgets; }
 export function deleteWidget(id) {
   const node = document.querySelector(`[data-widget-id="${id}"]`);
-  disposeCalendarWidget(node?.querySelector('[data-widget-body]'));
   widgets = widgets.filter(widget => widget.id !== id);
   node?.remove();
+  scheduleContentFit();
   persist();
 }
 export function saveWidgets() { persist(); }

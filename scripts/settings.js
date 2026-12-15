@@ -1,4 +1,4 @@
-import { DEFAULT_THEME } from './constants.js';
+import { DEFAULT_OPACITY, DEFAULT_THEME } from './constants.js';
 import { 
   settings, updateSettings, notifyStateChanged, 
   groups, todoGroup, notes,
@@ -14,12 +14,20 @@ export function applyTheme() {
   document.documentElement.dataset.theme = settings.theme === 'midnight' ? settings.theme : DEFAULT_THEME;
 }
 
+export function applyObjectOpacity() {
+  const opacity = Number(settings.globalOpacity ?? DEFAULT_OPACITY);
+  const value = Number.isFinite(opacity) ? Math.min(1, Math.max(0, opacity)) : DEFAULT_OPACITY;
+  document.documentElement.style.setProperty('--object-opacity', String(value));
+  const transparency = Math.round((1 - value) * 1000) / 10;
+  document.getElementById('opacitySlider').value = String(transparency);
+  document.getElementById('opacityValue').value = `${transparency}%`;
+}
+
 export function initSettings() {
   const settingsToggle = document.getElementById('settingsToggleBtn');
   const settingsPanel = document.getElementById('settingsPanel');
   const closeSettings = document.getElementById('closeSettingsBtn');
   const opacitySlider = document.getElementById('opacitySlider');
-  const opacityValue = document.getElementById('opacityValue');
   const exportBtn = document.getElementById('exportDataBtn');
   const importBtn = document.getElementById('importDataBtn');
   const importFileInput = document.getElementById('importFileInput');
@@ -49,14 +57,11 @@ export function initSettings() {
     }
   });
 
-  opacitySlider.value = settings.globalOpacity;
-  opacityValue.textContent = settings.globalOpacity;
-  opacitySlider.addEventListener('input', (e) => {
-    const val = parseFloat(e.target.value);
-    settings.globalOpacity = val;
-    opacityValue.textContent = val;
+  applyObjectOpacity();
+  opacitySlider.addEventListener('input', () => {
+    settings.globalOpacity = 1 - Number(opacitySlider.value) / 100;
+    applyObjectOpacity();
     saveSettings();
-    notifyStateChanged();
   });
 
   exportBtn.addEventListener('click', exportData);

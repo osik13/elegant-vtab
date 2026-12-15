@@ -1,29 +1,23 @@
 import { loadAllData } from './storage.js';
 import { initParticles } from './particles.js';
-import { applyTheme, initSettings } from './settings.js';
+import { applyObjectOpacity, applyTheme, initSettings } from './settings.js';
 import { initSearch } from './search.js';
 import { initUndo } from './undo.js';
-import { groups, settings, subscribe } from './state.js';
+import { groups, subscribe } from './state.js';
 import { renderAllGroups, renderAllNotes, attachGlobalEventHandlers, renderSearchBar } from './ui.js';
 import { initModals } from './modals.js';
 import { initWidgets } from './widgets.js';
 import { initContextMenu } from './contextMenu.js';
 import { initBackgrounds } from './backgrounds.js';
+import { scheduleContentFit } from './contentFit.js';
 
 function fullRender() {
   applyTheme();
   renderAllGroups();
   renderAllNotes();
   renderSearchBar();
-  applyGlobalOpacity();
-}
-
-function applyGlobalOpacity() {
-  // Применяем прозрачность ко всем объектам: группы, заметки, строка поиска (если есть)
-  const elements = document.querySelectorAll('.group, .note, .search-bar-widget, .widget');
-  elements.forEach(el => {
-    el.style.setProperty('--object-opacity', String(settings.globalOpacity));
-  });
+  applyObjectOpacity();
+  scheduleContentFit();
 }
 
 function initParallax() {
@@ -48,6 +42,7 @@ async function init() {
   await initBackgrounds();
   fullRender();
   attachGlobalEventHandlers();
+  window.addEventListener('resize', scheduleContentFit);
   subscribe(() => fullRender());
 
   if (groups.length === 0) {

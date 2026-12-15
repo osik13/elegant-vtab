@@ -31,24 +31,19 @@ export function deleteNote(noteId) {
   return false;
 }
 
-export function updateNotePosition(noteId, left, top) {
-  const note = notes.find(n => n.id === noteId);
-  if (note) {
-    note.left = Math.min(Math.max(0, left), window.innerWidth - MIN_NOTE_WIDTH);
-    note.top = Math.min(Math.max(0, top), window.innerHeight - 80);
-    saveNotes();
-    notifyStateChanged();
-  }
+export function getNoteDragPosition(left, top) {
+  return {
+    left: Math.max(0, Math.min(left, window.innerWidth - MIN_NOTE_WIDTH)),
+    top: Math.max(0, Math.min(top, window.innerHeight - 80))
+  };
 }
 
-// Тихая версия для перетаскивания (без ререндера)
-export function updateNotePositionSilent(noteId, left, top) {
+export function updateNotePosition(noteId, left, top) {
   const note = notes.find(n => n.id === noteId);
-  if (note) {
-    note.left = Math.min(Math.max(0, left), window.innerWidth - MIN_NOTE_WIDTH);
-    note.top = Math.min(Math.max(0, top), window.innerHeight - 80);
-    saveNotes();
-  }
+  if (!note || (note.left === left && note.top === top)) return;
+  Object.assign(note, getNoteDragPosition(left, top));
+  saveNotes();
+  notifyStateChanged();
 }
 
 export function updateNoteSize(noteId, width, height, left, top) {

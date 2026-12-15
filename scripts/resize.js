@@ -1,3 +1,4 @@
+import { scheduleContentFit } from './contentFit.js';
 import { groups, notes, searchBar } from './state.js';
 import { todoGroup } from './state.js';
 import { updateGroupSize } from './groupManager.js';
@@ -27,7 +28,8 @@ export function startResizeGroup(e, groupId, groupElement, edge) {
   resizeState.startX = e.clientX;
   resizeState.startY = e.clientY;
   resizeState.startWidth = group.width;
-  resizeState.startHeight = group.height;
+  resizeState.startHeight = edge === 'e' || edge === 'w' ? group.height : groupElement.offsetHeight;
+  groupElement.classList.add('content-resizing');
   resizeState.startLeft = group.left;
   resizeState.startTop = group.top;
   resizeState.element = groupElement;
@@ -61,7 +63,8 @@ export function startResizeNote(e, noteId, noteElement, edge) {
   resizeState.startX = e.clientX;
   resizeState.startY = e.clientY;
   resizeState.startWidth = note.width;
-  resizeState.startHeight = note.height;
+  resizeState.startHeight = edge === 'e' || edge === 'w' ? note.height : noteElement.offsetHeight;
+  noteElement.classList.add('content-resizing');
   resizeState.startLeft = note.left;
   resizeState.startTop = note.top;
   resizeState.element = noteElement;
@@ -94,6 +97,7 @@ function onResizeMove(e) {
   let newLeft = resizeState.startLeft;
   let newTop = resizeState.startTop;
   const edge = resizeState.edge;
+  if (edge.includes('n') || edge.includes('s')) resizeState.element?.style.removeProperty('--fitted-height');
   if (resizeState.type === 'searchBar') { newHeight = 40; dy = 0; }
   if (edge.includes('e')) newWidth = Math.max(resizeState.type === 'searchBar' ? 320 : 200, resizeState.startWidth + dx);
   if (edge.includes('w')) { newWidth = Math.max(resizeState.type === 'searchBar' ? 320 : 200, resizeState.startWidth - dx); newLeft = resizeState.startLeft + dx; }
@@ -138,6 +142,8 @@ function onResizeMove(e) {
 
 function onResizeEnd() {
   resizeState.active = false;
+  resizeState.element?.classList.remove('content-resizing');
+  scheduleContentFit();
   window.removeEventListener('mousemove', onResizeMove);
   window.removeEventListener('mouseup', onResizeEnd);
 }

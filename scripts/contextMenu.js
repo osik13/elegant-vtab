@@ -1,3 +1,4 @@
+import { scheduleContentFit } from './contentFit.js';
 import { groups, notes, searchBar, settings } from './state.js';
 import { saveGroups, saveNotes, saveSearchBar, saveSettings } from './storage.js';
 import { deleteGroup } from './groupManager.js';
@@ -42,6 +43,7 @@ function runAction(action){const {el,type,id}=current; if(!el)return; if(action=
   if(action==='hide'){if(object)object.hidden=true;el.hidden=true;if(type==='widget')saveWidgets();else if(type==='group')saveGroups();else if(type==='note')saveNotes();else if(type==='search'){settings.showSearchBar=false;saveSettings();}}
   if(action==='front'){el.style.zIndex=String(Date.now());el.parentElement.append(el);}
   if(action==='delete'){if(type==='group')deleteGroup(id);else if(type==='note')deleteNote(id);else if(type==='widget')deleteWidget(id);else if(type==='search'){el.hidden=true;settings.showSearchBar=false;saveSettings();}}
+  if (action === 'hide' || action === 'delete') scheduleContentFit();
   closeMenu();
 }
 export function initContextMenu(){

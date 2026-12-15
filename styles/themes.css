@@ -1,6 +1,33 @@
-.group, .note, .search-bar-widget {
-  background-color: rgb(28 28 30 / var(--object-opacity, 0.85));
+:root {
+  --object-opacity: 0.85;
+  --object-detail: min(1, calc(var(--object-opacity) / 0.85));
 }
+
+.group, .note, .search-bar-widget {
+  background-color: rgb(28 28 30 / var(--object-opacity));
+}
+
+.group, .note, .widget, .search-bar-widget {
+  border-color: rgb(255 255 255 / calc(0.12 * var(--object-detail)));
+  box-shadow: 0 8px 24px rgb(0 0 0 / calc(0.36 * var(--object-detail)));
+  backdrop-filter: blur(calc(var(--surface-blur, 16px) * var(--object-detail)));
+  -webkit-backdrop-filter: blur(calc(var(--surface-blur, 16px) * var(--object-detail)));
+}
+
+.widget { border-color: color-mix(in srgb, var(--widget-accent, #fff) calc(24% * var(--object-detail)), transparent); }
+.group { --surface-blur: var(--group-blur, 16px); }
+.note { --surface-blur: 12px; }
+.search-bar-widget { --surface-blur: 18px; }
+.group-header, .note-header {
+  background-color: rgb(40 40 45 / calc(0.9 * var(--object-detail)));
+  border-color: rgb(255 255 255 / calc(0.1 * var(--object-detail)));
+}
+.widget-header {
+  background-color: rgb(255 255 255 / calc(0.045 * var(--object-detail)));
+  border-color: rgb(255 255 255 / calc(0.07 * var(--object-detail)));
+}
+.note-textarea { background-color: rgb(0 0 0 / calc(0.2 * var(--object-detail))); }
+.bookmark-item { background-color: rgb(255 255 255 / calc(0.02 * var(--object-detail))); }
 
 :root[data-theme="midnight"] {
   color-scheme: dark;
@@ -33,16 +60,16 @@
 [data-theme="midnight"] :is(.group, .note, .widget, .search-bar-widget) {
   color: var(--night-ink);
   background-color: rgb(26 19 39 / var(--object-opacity, 0.85));
-  border-color: color-mix(in srgb, var(--widget-accent, var(--night-line)) 75%, transparent);
+  border-color: color-mix(in srgb, var(--widget-accent, var(--night-line)) calc(75% * var(--object-detail)), transparent);
   border-radius: 14px;
-  box-shadow: var(--night-shadow);
+  box-shadow: 0 12px 30px rgb(4 2 10 / calc(0.46 * var(--object-detail)));
 }
 
 [data-theme="midnight"] :is(.group-header, .note-header, .widget-header) {
   gap: 7px;
   padding-inline: 12px;
-  background-color: rgb(87 53 109 / 0.38);
-  border-color: var(--night-line);
+  background-color: rgb(87 53 109 / calc(0.38 * var(--object-detail)));
+  border-color: color-mix(in srgb, var(--night-line) calc(100% * var(--object-detail)), transparent);
   border-radius: 13px 13px 0 0;
 }
 
@@ -53,21 +80,21 @@
   padding: 6px 9px;
   margin: 4px 7px;
   border-radius: 8px;
-  background: rgb(173 125 205 / 0.095);
+  background: rgb(173 125 205 / calc(0.095 * var(--object-detail)));
 }
 
-[data-theme="midnight"] :is(.bookmark-item:hover, .group-drag-handle:hover, .object-context-menu button:hover) {
+[data-theme="midnight"] :is(.object-drag-handle:hover, .object-context-menu button:hover) {
   color: var(--night-ink);
   background-color: var(--night-tint);
 }
 
 [data-theme="midnight"] :is(.group-title, .note-title, .note-textarea, .bookmark-name,
-  .widget-title, .widget-weather-info, .calendar-day, .search-bar-input, .search-engine-select,
+  .widget-title, .widget-weather-info, .search-bar-input, .search-engine-select,
   .search-expanded input, .settings-header, .settings-section label, .opacity-value, .modal-content h3,
   .input-group label, .object-context-menu button) { color: var(--night-ink); }
 
-[data-theme="midnight"] :is(.group-drag-handle, .bookmark-drag-handle, .bookmark-edit, .bookmark-delete,
-  .group-actions button, .note-delete, .widget-clock-date, .widget-weather-city, .calendar-weekday,
+[data-theme="midnight"] :is(.object-drag-handle, .bookmark-drag-handle, .bookmark-edit, .bookmark-delete,
+  .group-actions button, .note-delete, .widget-clock-date, .widget-weather-city,
   .close-settings, .close-modal, .hint, .clear-search, .search-bar-btn, .search-bar-drag-handle) {
   color: var(--night-muted);
 }
@@ -98,7 +125,7 @@
   border-radius: 8px;
 }
 
-[data-theme="midnight"] :is(#applyThemeBtn, .calendar-day.today) {
+[data-theme="midnight"] #applyThemeBtn {
   color: white;
   background: #a82b57;
 }
@@ -111,10 +138,6 @@
 }
 [data-theme="midnight"] #applyThemeBtn:hover { color: white; background: #b72b5c; }
 [data-theme="midnight"] :focus-visible { outline: 2px solid var(--night-accent); outline-offset: 2px; }
-[data-theme="midnight"] :is(.group.selected, .note.selected, .bookmark-item.selected) {
-  outline-color: var(--night-accent);
-}
-
 [data-theme="midnight"] .widget-picker {
   border-color: color-mix(in srgb, var(--night-accent), var(--night-line) 55%);
   box-shadow: 0 16px 35px rgb(7 3 12 / 0.65), 0 0 20px rgb(240 72 131 / 0.1);

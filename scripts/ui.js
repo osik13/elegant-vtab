@@ -1,3 +1,4 @@
+import { scheduleContentFit } from './contentFit.js';
 import { groups, settings, getSelectedGroupId, setSelectedGroup, notes, getSelectedNoteId, setSelectedNote, searchBar } from './state.js';
 import { updateGroupTitle, deleteGroup } from './groupManager.js';
 import { deleteBookmark } from './bookmarkManager.js';
@@ -60,9 +61,6 @@ function updateGroupElement(groupEl, group) {
   groupEl.dataset.locked = String(!!group.locked);
   if (group.color) groupEl.style.setProperty('--widget-accent', group.color);
   groupEl.style.setProperty('--group-blur', `${group.blur ?? 16}px`);
-  
-  if (getSelectedGroupId() === group.id) groupEl.classList.add('selected');
-  else groupEl.classList.remove('selected');
   
   const titleInput = groupEl.querySelector('.group-title');
   if (titleInput && titleInput.value !== group.title) {
@@ -175,6 +173,14 @@ function createBookmarkElement(bookmark, groupId) {
   return div;
 }
 
+function createObjectDragHandle(type, title) {
+  const handle = document.createElement('span');
+  handle.className = `object-drag-handle ${type}-drag-handle`;
+  handle.title = title;
+  handle.setAttribute('aria-hidden', 'true');
+  return handle;
+}
+
 function createGroupElement(group) {
   const div = document.createElement('div');
   div.className = 'group';
@@ -185,7 +191,6 @@ function createGroupElement(group) {
   if (group.color) div.style.setProperty('--widget-accent', group.color);
   div.style.setProperty('--group-blur', `${group.blur ?? 16}px`);
   div.style.setProperty('--group-blur', `${group.blur ?? 16}px`);
-  if (getSelectedGroupId() === group.id) div.classList.add('selected');
   div.setAttribute('data-group-id', group.id);
   div.style.left = group.left + 'px';
   div.style.top = group.top + 'px';
@@ -225,11 +230,7 @@ function createGroupElement(group) {
   });
   
   actions.append(addBookmarkBtn, deleteGroupBtn);
-  const groupHandle = document.createElement('span');
-  groupHandle.className = 'group-drag-handle';
-  groupHandle.title = 'Переместить группу';
-  groupHandle.setAttribute('aria-hidden', 'true');
-  header.append(groupHandle, titleInput, actions);
+  header.append(createObjectDragHandle('group', 'Переместить группу'), titleInput, actions);
   
   const bookmarksList = document.createElement('div');
   bookmarksList.className = 'bookmarks-list';
@@ -309,7 +310,6 @@ function createNoteElement(note) {
   div.hidden = !!note.hidden;
   if (note.locked) div.classList.add('is-locked');
   if (note.color) div.style.setProperty('--widget-accent', note.color);
-  if (getSelectedNoteId() === note.id) div.classList.add('selected');
   div.setAttribute('data-note-id', note.id);
   div.style.left = note.left + 'px';
   div.style.top = note.top + 'px';
@@ -336,13 +336,14 @@ function createNoteElement(note) {
     deleteNote(note.id);
   });
   
-  header.append(titleInput, deleteBtn);
+  header.append(createObjectDragHandle('note', 'Переместить заметку'), titleInput, deleteBtn);
   
   const textarea = document.createElement('textarea');
   textarea.className = 'note-textarea';
   textarea.value = note.text;
   textarea.addEventListener('input', (e) => {
     updateNoteText(note.id, e.target.value);
+    scheduleContentFit();
   });
   textarea.addEventListener('click', (e) => e.stopPropagation());
   textarea.addEventListener('mousedown', (e) => e.stopPropagation());
@@ -358,7 +359,7 @@ function createNoteElement(note) {
   });
   
   header.addEventListener('mousedown', (e) => {
-    if (e.target === titleInput || e.target === deleteBtn) return;
+    if (e.button !== 0 || e.target.closest('input, button') || div.classList.contains('is-locked')) return;
     e.preventDefault();
     startDragNote(e, note.id, div);
   });
@@ -394,12 +395,7 @@ function updateNoteElement(noteEl, note) {
   if (textarea && textarea.value !== note.text) {
     textarea.value = note.text;
   }
-  
-  if (getSelectedNoteId() === note.id) {
-    noteEl.classList.add('selected');
-  } else {
-    noteEl.classList.remove('selected');
-  }
+
 }
 
 // Создание поисковой строки (без рамок и границ)

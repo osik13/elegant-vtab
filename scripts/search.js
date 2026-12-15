@@ -1,3 +1,5 @@
+import { scheduleContentFit } from './contentFit.js';
+
 let currentQuery = '';
 let searchInput, clearBtn, searchExpanded, toggleBtn;
 
@@ -73,6 +75,7 @@ function applyFilter() {
     const matches = title.includes(currentQuery) || text.includes(currentQuery);
     noteEl.classList.toggle('search-filter-hidden', !matches);
   });
+  scheduleContentFit();
 }
 
 export function getSearchQuery() {

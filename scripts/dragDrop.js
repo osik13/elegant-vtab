@@ -1,3 +1,4 @@
+import { getNoteDragPosition, updateNotePosition } from './noteManager.js';
 import { groups, notes, notifyStateChanged, searchBar } from './state.js';
 import { addGroup, getGroupDragPosition, updateGroupPosition } from './groupManager.js';
 import { moveBookmark } from './bookmarkManager.js';
@@ -17,23 +18,28 @@ let dragState = {
 let dropTarget = null;
 
 export function startDragGroup(e, groupId, groupElement) {
-  if (e.button !== 0 || dragState.active) return;
-  const group = groups.find(g => g.id === groupId);
-  if (!group || group.locked) return;
+  const group = groups.find(item => item.id === groupId);
+  startObjectDrag(e, groupElement, group, getGroupDragPosition, updateGroupPosition);
+}
+
+export function startDragNote(e, noteId, noteElement) {
+  const note = notes.find(item => item.id === noteId);
+  startObjectDrag(e, noteElement, note, getNoteDragPosition, updateNotePosition);
+}
+
+function startObjectDrag(e, element, object, clampPosition, updatePosition) {
+  if (e.button !== 0 || dragState.active || !object || object.locked) return;
   dragState.active = true;
-  dragState.type = 'group';
-  dragState.groupId = groupId;
-  dragState.sourceElement = groupElement;
   const { clientX, clientY } = e;
-  const { left, top } = group;
+  const { left, top } = object;
   let position = { left, top };
-  groupElement.classList.add('dragging');
+  element.classList.add('dragging');
   document.body.style.cursor = 'grabbing';
 
   const move = event => {
-    position = getGroupDragPosition(left + event.clientX - clientX, top + event.clientY - clientY);
-    groupElement.style.left = `${position.left}px`;
-    groupElement.style.top = `${position.top}px`;
+    position = clampPosition(left + event.clientX - clientX, top + event.clientY - clientY);
+    element.style.left = `${position.left}px`;
+    element.style.top = `${position.top}px`;
     window.addParticleTrail?.(event.clientX, event.clientY);
   };
   const finish = commit => {
@@ -41,14 +47,14 @@ export function startDragGroup(e, groupId, groupElement) {
     window.removeEventListener('mouseup', release);
     window.removeEventListener('blur', cancel);
     window.removeEventListener('keydown', onKeyDown);
-    groupElement.classList.remove('dragging');
+    element.classList.remove('dragging');
     document.body.style.cursor = '';
     dragState.active = false;
     if (commit) {
-      updateGroupPosition(groupId, position.left, position.top);
+      updatePosition(object.id, position.left, position.top);
     } else {
-      groupElement.style.left = `${left}px`;
-      groupElement.style.top = `${top}px`;
+      element.style.left = `${left}px`;
+      element.style.top = `${top}px`;
     }
   };
   const release = event => {
@@ -162,56 +168,6 @@ function onBookmarkDragEnd(e) {
       window.addParticleBurst?.(e.clientX, e.clientY, 10);
     }
   }
-}
-
-// Перетаскивание заметки
-export function startDragNote(e, noteId, noteElement) {
-  if (dragState.active) return;
-  const note = notes.find(n => n.id === noteId);
-  if (!note || note.locked) return;
-  dragState.active = true;
-  dragState.type = 'note';
-  dragState.groupId = noteId; // переиспользуем поле groupId
-  dragState.startX = e.clientX;
-  dragState.startY = e.clientY;
-  dragState.originalLeft = note.left;
-  dragState.originalTop = note.top;
-  dragState.sourceElement = noteElement;
-  noteElement.classList.add('dragging');
-  noteElement.style.transition = 'none';
-  document.body.style.cursor = 'grabbing';
-  window.addEventListener('mousemove', onNoteDragMove);
-  window.addEventListener('mouseup', onNoteDragEnd);
-}
-
-function onNoteDragMove(e) {
-  if (!dragState.active || dragState.type !== 'note') return;
-  const dx = e.clientX - dragState.startX;
-  const dy = e.clientY - dragState.startY;
-  const newLeft = dragState.originalLeft + dx;
-  const newTop = dragState.originalTop + dy;
-  import('./noteManager.js').then(m => m.updateNotePositionSilent(dragState.groupId, newLeft, newTop));
-  if (dragState.sourceElement) {
-    const note = notes.find(n => n.id === dragState.groupId);
-    if (note) {
-      dragState.sourceElement.style.left = note.left + 'px';
-      dragState.sourceElement.style.top = note.top + 'px';
-    }
-  }
-  window.addParticleTrail?.(e.clientX, e.clientY);
-}
-
-function onNoteDragEnd(e) {
-  if (!dragState.active || dragState.type !== 'note') return;
-  if (dragState.sourceElement) {
-    dragState.sourceElement.classList.remove('dragging');
-    dragState.sourceElement.style.transition = '';
-  }
-  notifyStateChanged();
-  dragState.active = false;
-  document.body.style.cursor = '';
-  window.removeEventListener('mousemove', onNoteDragMove);
-  window.removeEventListener('mouseup', onNoteDragEnd);
 }
 
 // Перетаскивание строки поиска

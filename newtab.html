@@ -54,8 +54,8 @@
       </div>
       <div class="settings-section">
         <label for="opacitySlider">Прозрачность объектов</label>
-        <input type="range" id="opacitySlider" min="0" max="1" step="0.01" value="0.85">
-        <span class="opacity-value" id="opacityValue">0.85</span>
+        <input type="range" id="opacitySlider" min="0" max="100" step="0.1" value="15">
+        <output class="opacity-value" id="opacityValue" for="opacitySlider">15%</output>
       </div>
       <div class="settings-section">
         <label for="themeSelect">Стиль оформления</label>
@@ -94,7 +94,6 @@
   <dialog id="widgetPicker" class="widget-picker" popover aria-labelledby="widgetPickerTitle">
     <h2 id="widgetPickerTitle">Добавить виджет</h2>
     <button type="button" data-widget-type="clock"><span aria-hidden="true">◷</span>Часы</button>
-    <button type="button" data-widget-type="calendar"><span aria-hidden="true">▦</span>Google Календарь</button>
     <button type="button" data-widget-type="weather"><span aria-hidden="true">☁</span>Погода</button>
     <button type="button" data-widget-type="timer"><span aria-hidden="true">⏱</span>Таймер / секундомер</button>
     <button type="button" data-widget-type="search"><span aria-hidden="true">⌕</span>Строка поиска</button>
@@ -156,30 +155,6 @@
   </div>
 
   <canvas id="particleCanvas"></canvas>
-
-  <dialog id="calendarEventDialog" class="calendar-event-dialog modal-content" aria-labelledby="calendarEventTitle">
-    <h3 id="calendarEventTitle">Новое событие Google Календаря</h3>
-    <form>
-      <label for="calendarEventCalendar">Календарь</label>
-      <select id="calendarEventCalendar" name="calendar" required></select>
-      <label for="calendarEventSummary">Название</label>
-      <input id="calendarEventSummary" name="summary" type="text" required>
-      <label class="calendar-all-day"><input type="checkbox" name="allDay"> Весь день</label>
-      <div class="calendar-event-dates">
-        <label for="calendarEventStart">Начало</label>
-        <input id="calendarEventStart" name="start" type="datetime-local" required>
-        <label for="calendarEventEnd">Окончание</label>
-        <input id="calendarEventEnd" name="end" type="datetime-local" required>
-      </div>
-      <label for="calendarEventDescription">Описание</label>
-      <textarea id="calendarEventDescription" name="description" rows="3"></textarea>
-      <p class="calendar-status" role="status"></p>
-      <div class="modal-buttons">
-        <button type="button">Отмена</button>
-        <button type="submit">Создать событие</button>
-      </div>
-    </form>
-  </dialog>
 
   <script type="module" src="scripts/main.js"></script>
 </body>
