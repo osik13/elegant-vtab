@@ -1,12 +1,17 @@
 const KEY = 'elegantBackground';
 const allowed = new Set(['gradient']);
+let state = { type: 'gradient', intensity: 50 };
+
+export function getBackgroundSettings() {
+  return state;
+}
 
 export async function initBackgrounds() {
   const bg = document.getElementById('dynamicBg');
   const select = document.getElementById('backgroundSelect');
 
   const saved = await chrome.storage.local.get(KEY);
-  const state = saved[KEY] || { type: 'gradient', intensity: 50 };
+  state = saved[KEY] || state;
 
   // Старый эффект дождя удалён; при обновлении заменяем его спокойным градиентом.
   if (!allowed.has(state.type)) state.type = 'gradient';

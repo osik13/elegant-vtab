@@ -53,6 +53,7 @@ async function init() {
     const group2 = addGroup('Работа', 420, 100, 260, 160);
     addBookmarks(group2, ['GitHub | https://github.com', 'Figma | https://figma.com']);
   }
+  document.getElementById('exportDataBtn').disabled = false;
 }
 
 init();

@@ -1,13 +1,15 @@
 import { DEFAULT_OPACITY, DEFAULT_THEME } from './constants.js';
 import { 
   settings, updateSettings, notifyStateChanged, 
-  groups, todoGroup, notes,
+  groups, todoGroup, notes, searchBar,
   getNextGroupId, setNextGroupId,
   getNextBookmarkId, setNextBookmarkId,
   getNextTaskId, setNextTaskId,
   getNextNoteId, setNextNoteId
 } from './state.js';
 import { saveSettings, saveGroups, saveTodo, saveNotes } from './storage.js';
+import { getWidgets } from './widgets.js';
+import { getBackgroundSettings } from './backgrounds.js';
 
 export function applyTheme() {
   if (settings.theme === 'warm-light') settings.theme = 'midnight';
@@ -77,25 +79,29 @@ export function initSettings() {
 }
 
 function exportData() {
-  const exportData = {
-    groups: groups,
-    notes: notes,
-    todoGroup: todoGroup,
+  const exportedAt = new Date().toISOString();
+  const backup = {
+    version: '2.2',
+    exportedAt,
+    groups,
+    notes,
+    todoGroup,
+    widgets: getWidgets(),
+    searchBar,
+    settings,
+    background: getBackgroundSettings(),
     nextGroupId: getNextGroupId(),
     nextBookmarkId: getNextBookmarkId(),
     nextNoteId: getNextNoteId(),
-    nextTaskId: getNextTaskId(),
-    version: "2.1",
-    settings: settings // сохраняем все настройки включая showSearchBar
+    nextTaskId: getNextTaskId()
   };
-  const dataStr = JSON.stringify(exportData, null, 2);
-  const blob = new Blob([dataStr], {type: "application/json"});
+  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `newtab_backup_${new Date().toISOString().slice(0,19)}.json`;
-  a.click();
-  URL.revokeObjectURL(url);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `newtab_backup_${exportedAt.slice(0, 19).replaceAll(':', '-')}.json`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function importData(jsonStr) {
