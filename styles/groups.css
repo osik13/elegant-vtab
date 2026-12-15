@@ -17,9 +17,8 @@
   outline: 2px solid #4a4a5a;
   outline-offset: 2px;
 }
+.group.workspace-front, .note.workspace-front { z-index: 1; }
 .group.dragging {
-  opacity: 0.9;
-  backdrop-filter: blur(26px);
   box-shadow: 0 18px 38px rgba(0,0,0,.34);
   cursor: grabbing;
   z-index: 1000;

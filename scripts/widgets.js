@@ -26,7 +26,14 @@ export async function initWidgets() {
   const result = await chrome.storage.local.get(KEY);
   widgets = Array.isArray(result[KEY]) ? result[KEY] : [];
   widgets.forEach(renderWidget);
-  document.getElementById('addWidgetBtn')?.addEventListener('click', showWidgetPicker);
+  const picker = document.getElementById('widgetPicker');
+  picker.addEventListener('click', e => {
+    const option = e.target.closest('button[data-widget-type]');
+    if (!option) return;
+    picker.hidePopover();
+    document.getElementById('addWidgetBtn').focus();
+    addWidget(option.dataset.widgetType);
+  });
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) widgets.filter(w => w.type === 'clock').forEach(w => updateClock(w.id));
   });
@@ -35,17 +42,16 @@ export async function initWidgets() {
   setInterval(() => widgets.filter(w => w.type === 'timer' && w.running && !w.hidden).forEach(tickTimer), 1000);
 }
 
-function showWidgetPicker() {
-  const choice = prompt('Какой виджет добавить?\\n1 — Часы\\n2 — Календарь\\n3 — Погода\\n4 — Таймер / секундомер\\n5 — Строка поиска');
-  if (choice === '5') {
+function addWidget(type) {
+  if (type === 'search') {
     updateSettings({ showSearchBar: true });
     saveSettings();
-    window.dispatchEvent(new Event('elegant-refresh'));
     return;
   }
-  const type = ({ '1':'clock', '2':'calendar', '3':'weather', '4':'timer' })[choice];
-  if (!type) return;
-  const w = newWidget(type); widgets.push(w); renderWidget(w); persist();
+  const widget = newWidget(type);
+  widgets.push(widget);
+  renderWidget(widget);
+  persist();
 }
 
 function renderWidget(w) {

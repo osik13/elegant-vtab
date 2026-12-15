@@ -24,3 +24,44 @@
 .widget-calendar-grid .calendar-day { cursor:default; }
 
 .widget.dragging { opacity:.92;backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);box-shadow:0 18px 40px rgba(0,0,0,.34); }
+
+.widget-picker {
+  position: fixed;
+  inset: auto clamp(12px, calc(100vw - 245px), 154px) 96px auto;
+  width: min(250px, calc(100vw - 24px));
+  max-height: calc(100dvh - 108px);
+  margin: 0;
+  padding: 10px;
+  overflow: auto;
+  color: #eee;
+  background: #222229;
+  border: 1px solid #494950;
+  border-radius: 14px;
+  box-shadow: 0 14px 36px rgb(0 0 0 / 0.36);
+}
+.widget-picker h2 { padding: 8px 9px; font-size: 0.9rem; }
+.widget-picker button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 7px 9px;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+  text-align: left;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.widget-picker button:hover { background: rgb(255 255 255 / 0.08); }
+.widget-picker button span {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  background: rgb(255 255 255 / 0.1);
+  border-radius: 6px;
+  font-size: 1rem;
+}

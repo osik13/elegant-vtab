@@ -10,7 +10,8 @@ import {
 import { saveSettings, saveGroups, saveTodo, saveNotes } from './storage.js';
 
 export function applyTheme() {
-  document.documentElement.dataset.theme = settings.theme === 'warm-light' ? settings.theme : DEFAULT_THEME;
+  if (settings.theme === 'warm-light') settings.theme = 'midnight';
+  document.documentElement.dataset.theme = settings.theme === 'midnight' ? settings.theme : DEFAULT_THEME;
 }
 
 export function initSettings() {

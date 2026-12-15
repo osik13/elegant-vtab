@@ -61,7 +61,7 @@
         <label for="themeSelect">Стиль оформления</label>
         <select id="themeSelect">
           <option value="glass">Текущий</option>
-          <option value="warm-light">Тёплый светлый</option>
+          <option value="midnight">Полночь</option>
         </select>
         <button type="button" class="todo-toggle" id="applyThemeBtn">Применить</button>
       </div>
@@ -90,7 +90,15 @@
     <polyline points="10 9 9 9 8 9"/>
   </svg>
 </button>
-  <button class="add-widget-btn" id="addWidgetBtn" title="Добавить виджет">▦</button>
+  <button type="button" class="add-widget-btn" id="addWidgetBtn" popovertarget="widgetPicker" aria-label="Добавить виджет" title="Добавить виджет">▦</button>
+  <dialog id="widgetPicker" class="widget-picker" popover aria-labelledby="widgetPickerTitle">
+    <h2 id="widgetPickerTitle">Добавить виджет</h2>
+    <button type="button" data-widget-type="clock"><span aria-hidden="true">◷</span>Часы</button>
+    <button type="button" data-widget-type="calendar"><span aria-hidden="true">▦</span>Календарь</button>
+    <button type="button" data-widget-type="weather"><span aria-hidden="true">☁</span>Погода</button>
+    <button type="button" data-widget-type="timer"><span aria-hidden="true">⏱</span>Таймер / секундомер</button>
+    <button type="button" data-widget-type="search"><span aria-hidden="true">⌕</span>Строка поиска</button>
+  </dialog>
   <button class="add-group-btn" id="addGroupBtn" title="Новая группа (Ctrl+N)">+</button>
 
   <!-- Модалки -->

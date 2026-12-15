@@ -2,113 +2,122 @@
   background-color: rgb(28 28 30 / var(--object-opacity, 0.85));
 }
 
-:root[data-theme="warm-light"] {
-  color-scheme: light;
-  --light-ink: #362d37;
-  --light-muted: #645661;
-  --light-accent: #993657;
-  --light-line: #d7c8ce;
-  --light-paper: #fffaf5;
-  --light-tint: #f3e8eb;
-  --light-shadow: 0 10px 24px rgb(68 45 63 / 0.13);
-  --drop-accent: var(--light-accent);
-  accent-color: var(--light-accent);
+:root[data-theme="midnight"] {
+  color-scheme: dark;
+  --night-ink: #f3eef8;
+  --night-muted: #c1afcf;
+  --night-accent: #f04883;
+  --night-line: #564361;
+  --night-paper: #1a1424;
+  --night-tint: #30243e;
+  --night-shadow: 0 12px 30px rgb(4 2 10 / 0.46);
+  --drop-accent: var(--night-accent);
+  accent-color: var(--night-accent);
 }
 
-[data-theme="warm-light"] body {
+[data-theme="midnight"] body {
   font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
-  color: var(--light-ink);
-  background-color: #eee0d5;
+  color: var(--night-ink);
+  background-color: #0e0a16;
 }
 
-[data-theme="warm-light"] .dynamic-bg {
-  background: radial-gradient(ellipse at 68% 32%, #fff7e9, transparent 50%),
-    linear-gradient(145deg, #f8eadd 10%, #f1e0e0 58%, #e1d8e8);
+[data-theme="midnight"] .dynamic-bg {
+  background:
+    radial-gradient(ellipse at 88% 110%, rgb(148 30 88 / 0.36), transparent 49%),
+    radial-gradient(ellipse at 12% 18%, #2d1c3c, transparent 57%),
+    linear-gradient(145deg, #120e1c, #0d0a15 60%, #1b1128);
 }
 
-[data-theme="warm-light"] :is(button, input, select, textarea) { font-family: inherit; }
+[data-theme="midnight"] :is(button, input, select, textarea) { font-family: inherit; }
 
-[data-theme="warm-light"] :is(.group, .note, .widget, .search-bar-widget) {
-  color: var(--light-ink);
-  background-color: rgb(255 250 245 / var(--object-opacity, 0.85));
-  border-color: color-mix(in srgb, var(--widget-accent, var(--light-line)) 75%, transparent);
+[data-theme="midnight"] :is(.group, .note, .widget, .search-bar-widget) {
+  color: var(--night-ink);
+  background-color: rgb(26 19 39 / var(--object-opacity, 0.85));
+  border-color: color-mix(in srgb, var(--widget-accent, var(--night-line)) 75%, transparent);
   border-radius: 14px;
-  box-shadow: var(--light-shadow);
+  box-shadow: var(--night-shadow);
 }
 
-[data-theme="warm-light"] :is(.group-header, .note-header, .widget-header) {
+[data-theme="midnight"] :is(.group-header, .note-header, .widget-header) {
   gap: 7px;
   padding-inline: 12px;
-  background-color: rgb(231 212 227 / 0.38);
-  border-color: var(--light-line);
+  background-color: rgb(87 53 109 / 0.38);
+  border-color: var(--night-line);
   border-radius: 13px 13px 0 0;
 }
 
-[data-theme="warm-light"] .group-header { padding-block: 9px; }
-[data-theme="warm-light"] .group-title { font-weight: 650; }
-[data-theme="warm-light"] .bookmarks-list { padding: 6px 0 10px; }
-[data-theme="warm-light"] .bookmark-item {
+[data-theme="midnight"] .group-header { padding-block: 9px; }
+[data-theme="midnight"] .group-title { font-weight: 650; }
+[data-theme="midnight"] .bookmarks-list { padding: 6px 0 10px; }
+[data-theme="midnight"] .bookmark-item {
   padding: 6px 9px;
   margin: 4px 7px;
   border-radius: 8px;
-  background: rgb(126 89 114 / 0.055);
+  background: rgb(173 125 205 / 0.095);
 }
 
-[data-theme="warm-light"] :is(.bookmark-item:hover, .group-drag-handle:hover, .object-context-menu button:hover) {
-  color: var(--light-ink);
-  background-color: var(--light-tint);
+[data-theme="midnight"] :is(.bookmark-item:hover, .group-drag-handle:hover, .object-context-menu button:hover) {
+  color: var(--night-ink);
+  background-color: var(--night-tint);
 }
 
-[data-theme="warm-light"] :is(.group-title, .note-title, .note-textarea, .bookmark-name,
+[data-theme="midnight"] :is(.group-title, .note-title, .note-textarea, .bookmark-name,
   .widget-title, .widget-weather-info, .calendar-day, .search-bar-input, .search-engine-select,
   .search-expanded input, .settings-header, .settings-section label, .opacity-value, .modal-content h3,
-  .input-group label, .object-context-menu button) { color: var(--light-ink); }
+  .input-group label, .object-context-menu button) { color: var(--night-ink); }
 
-[data-theme="warm-light"] :is(.group-drag-handle, .bookmark-drag-handle, .bookmark-edit, .bookmark-delete,
+[data-theme="midnight"] :is(.group-drag-handle, .bookmark-drag-handle, .bookmark-edit, .bookmark-delete,
   .group-actions button, .note-delete, .widget-clock-date, .widget-weather-city, .calendar-weekday,
   .close-settings, .close-modal, .hint, .clear-search, .search-bar-btn, .search-bar-drag-handle) {
-  color: var(--light-muted);
+  color: var(--night-muted);
 }
 
-[data-theme="warm-light"] :is(.search-bar-input, .search-expanded input, .note-textarea)::placeholder {
-  color: var(--light-muted);
+[data-theme="midnight"] :is(.search-bar-input, .search-expanded input, .note-textarea)::placeholder {
+  color: var(--night-muted);
 }
 
-[data-theme="warm-light"] :is(.settings-panel, .modal-content, .search-expanded, .object-context-menu, .drag-clone,
+[data-theme="midnight"] :is(.settings-panel, .modal-content, .search-expanded, .object-context-menu, .drag-clone, .widget-picker,
   .search-icon-btn, .settings-icon-btn, .add-group-btn, .add-note-btn, .add-widget-btn) {
-  color: var(--light-ink);
-  background: var(--light-paper);
-  border-color: var(--light-line);
-  box-shadow: var(--light-shadow);
+  color: var(--night-ink);
+  background: var(--night-paper);
+  border-color: var(--night-line);
+  box-shadow: var(--night-shadow);
 }
 
-[data-theme="warm-light"] :is(.settings-panel, .modal-content) { border-radius: 14px; padding: 14px; }
-[data-theme="warm-light"] :is(.search-icon-btn, .settings-icon-btn, .add-group-btn, .add-note-btn, .add-widget-btn) {
+[data-theme="midnight"] :is(.settings-panel, .modal-content) { border-radius: 14px; padding: 14px; }
+[data-theme="midnight"] :is(.search-icon-btn, .settings-icon-btn, .add-group-btn, .add-note-btn, .add-widget-btn) {
   border-radius: 14px;
-  color: var(--light-accent);
+  color: var(--night-accent);
 }
 
-[data-theme="warm-light"] :is(.todo-toggle, .settings-section select, .search-engine-select option,
+[data-theme="midnight"] :is(.todo-toggle, .settings-section select, .search-engine-select option,
   .modal-content input, .modal-content textarea, .modal-content button, .widget-small-btn, .widget-duration) {
-  color: var(--light-ink);
-  background: var(--light-tint);
-  border-color: var(--light-line);
+  color: var(--night-ink);
+  background: var(--night-tint);
+  border-color: var(--night-line);
   border-radius: 8px;
 }
 
-[data-theme="warm-light"] :is(#applyThemeBtn, .calendar-day.today) {
+[data-theme="midnight"] :is(#applyThemeBtn, .calendar-day.today) {
   color: white;
-  background: var(--light-accent);
+  background: #a82b57;
 }
 
-[data-theme="warm-light"] :is(button:hover, .search-bar-btn:hover, .search-bar-drag-handle:hover) {
-  color: var(--light-accent);
+[data-theme="midnight"] :is(button:hover, .search-bar-btn:hover, .search-bar-drag-handle:hover) {
+  color: var(--night-accent);
 }
-[data-theme="warm-light"] :is(.search-icon-btn, .settings-icon-btn, .add-group-btn, .add-note-btn, .add-widget-btn):hover {
-  background: var(--light-tint);
+[data-theme="midnight"] :is(.search-icon-btn, .settings-icon-btn, .add-group-btn, .add-note-btn, .add-widget-btn):hover {
+  background: var(--night-tint);
 }
-[data-theme="warm-light"] #applyThemeBtn:hover { color: white; background: #7d2746; }
-[data-theme="warm-light"] :focus-visible { outline: 2px solid var(--light-accent); outline-offset: 2px; }
-[data-theme="warm-light"] :is(.group.selected, .note.selected, .bookmark-item.selected) {
-  outline-color: var(--light-accent);
+[data-theme="midnight"] #applyThemeBtn:hover { color: white; background: #b72b5c; }
+[data-theme="midnight"] :focus-visible { outline: 2px solid var(--night-accent); outline-offset: 2px; }
+[data-theme="midnight"] :is(.group.selected, .note.selected, .bookmark-item.selected) {
+  outline-color: var(--night-accent);
 }
+
+[data-theme="midnight"] .widget-picker {
+  border-color: color-mix(in srgb, var(--night-accent), var(--night-line) 55%);
+  box-shadow: 0 16px 35px rgb(7 3 12 / 0.65), 0 0 20px rgb(240 72 131 / 0.1);
+}
+[data-theme="midnight"] .widget-picker button:hover { color: var(--night-ink); background: var(--night-tint); }
+[data-theme="midnight"] .widget-picker button span { color: #f7a4c7; background: #40233c; }

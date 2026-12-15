@@ -13,9 +13,10 @@ const noteElements = new Map();
 let searchBarElement = null;
 
 function bringToFront(el) {
-  if (el && el.parentNode) {
-    el.parentNode.appendChild(el);
-  }
+  const previous = el.parentElement.querySelector(':scope > .workspace-front');
+  if (previous === el) return;
+  previous?.classList.remove('workspace-front');
+  el.classList.add('workspace-front');
 }
 
 export function renderAllGroups() {
@@ -260,7 +261,6 @@ function createGroupElement(group) {
       setSelectedGroup(null);
     } else {
       setSelectedGroup(group.id);
-      bringToFront(div);
     }
   });
   
@@ -371,7 +371,6 @@ function createNoteElement(note) {
       setSelectedNote(null);
     } else {
       setSelectedNote(note.id);
-      bringToFront(div);
     }
   });
   
