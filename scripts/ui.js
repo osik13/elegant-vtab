@@ -2,7 +2,7 @@ import { groups, settings, getSelectedGroupId, setSelectedGroup, notes, getSelec
 import { updateGroupTitle, deleteGroup } from './groupManager.js';
 import { deleteBookmark } from './bookmarkManager.js';
 import { getFaviconUrl } from './utils.js';
-import { startDragGroup, startDragBookmark, startReorderBookmark, startDragNote, startDragSearchBar } from './dragDrop.js';
+import { startDragGroup, startDragBookmark, startDragNote, startDragSearchBar } from './dragDrop.js';
 import { startResizeGroup, startResizeNote, startResizeSearchBar } from './resize.js';
 import { openBookmarkModal, openEditBookmarkModal, openEditGroupModal } from './modals.js';
 import { addNote, deleteNote, updateNoteText, updateNoteTitle } from './noteManager.js';
@@ -130,55 +130,47 @@ function createBookmarkElement(bookmark, groupId) {
   const deleteBtn = document.createElement('button');
   deleteBtn.textContent = '✖';
   deleteBtn.className = 'bookmark-delete';
+  deleteBtn.title = 'Удалить ярлык';
   deleteBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     deleteBookmark(groupId, bookmark.id);
   });
   
-  const dragHandle = document.createElement('button');
+  const dragHandle = document.createElement('span');
   dragHandle.textContent = '⋮⋮';
   dragHandle.className = 'bookmark-drag-handle';
-  dragHandle.title = 'Перетащить для сортировки';
-  dragHandle.addEventListener('mousedown', (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    startReorderBookmark(e, div, groupId, bookmark.id);
-  });
-  
+  dragHandle.title = 'Переместить ярлык';
+  dragHandle.setAttribute('aria-hidden', 'true');
   div.append(info, editBtn, deleteBtn, dragHandle);
-  
-  let startX, startY, dragStarted = false;
-  div.addEventListener('mousedown', (e) => {
-    if (e.target === editBtn || e.target === deleteBtn || e.target === dragHandle) return;
+
+  div.addEventListener('mousedown', e => {
+    if (e.button !== 0 || e.target.closest('button')) return;
     e.preventDefault();
-    startX = e.clientX;
-    startY = e.clientY;
-    dragStarted = false;
-    
-    const onMouseMove = (moveEvent) => {
-      const dx = Math.abs(moveEvent.clientX - startX);
-      const dy = Math.abs(moveEvent.clientY - startY);
-      if (!dragStarted && (dx > 5 || dy > 5)) {
-        dragStarted = true;
-        startDragBookmark(moveEvent, div, groupId, bookmark.id);
-        window.removeEventListener('mousemove', onMouseMove);
-        window.removeEventListener('mouseup', onMouseUp);
-      }
+    const onMouseMove = moveEvent => {
+      const dx = moveEvent.clientX - e.clientX;
+      const dy = moveEvent.clientY - e.clientY;
+      if (Math.hypot(dx, dy) <= 5) return;
+      clearListeners();
+      startDragBookmark(moveEvent, div, groupId, bookmark.id);
     };
-    
-    const onMouseUp = (upEvent) => {
-      window.removeEventListener('mousemove', onMouseMove);
-      window.removeEventListener('mouseup', onMouseUp);
-      if (!dragStarted) {
+    const onMouseUp = upEvent => {
+      if (upEvent.button !== 0) return;
+      clearListeners();
+      if (e.target !== dragHandle && div.contains(upEvent.target)) {
         window.location.href = bookmark.url;
         window.addParticleBurst?.(upEvent.clientX, upEvent.clientY, 5);
       }
     };
-    
+    const clearListeners = () => {
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', onMouseUp);
+      window.removeEventListener('blur', clearListeners);
+    };
     window.addEventListener('mousemove', onMouseMove);
     window.addEventListener('mouseup', onMouseUp);
+    window.addEventListener('blur', clearListeners);
   });
-  
+
   return div;
 }
 
@@ -232,7 +224,11 @@ function createGroupElement(group) {
   });
   
   actions.append(addBookmarkBtn, deleteGroupBtn);
-  header.append(titleInput, actions);
+  const groupHandle = document.createElement('span');
+  groupHandle.className = 'group-drag-handle';
+  groupHandle.title = 'Переместить группу';
+  groupHandle.setAttribute('aria-hidden', 'true');
+  header.append(groupHandle, titleInput, actions);
   
   const bookmarksList = document.createElement('div');
   bookmarksList.className = 'bookmarks-list';
@@ -251,7 +247,7 @@ function createGroupElement(group) {
   });
   
   header.addEventListener('mousedown', (e) => {
-    if (e.target.classList.contains('group-title') || e.target.tagName === 'BUTTON') return;
+    if (e.button !== 0 || e.target.closest('input, button') || div.classList.contains('is-locked')) return;
     e.preventDefault();
     startDragGroup(e, group.id, div);
   });
@@ -422,7 +418,7 @@ function createSearchBarElement() {
   const container = document.createElement('div');
   container.className = 'search-bar-container';
 
-  const dragHandle = document.createElement('button');
+  const dragHandle = document.createElement('span');
   dragHandle.type = 'button';
   dragHandle.className = 'search-bar-drag-handle';
   dragHandle.title = 'Перетащить строку поиска';

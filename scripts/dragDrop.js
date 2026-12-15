@@ -1,7 +1,6 @@
 import { groups, notes, notifyStateChanged, searchBar } from './state.js';
-import { updateGroupPositionSilent } from './groupManager.js';
-import { moveBookmark, reorderBookmark, cleanupEmptyGroup } from './bookmarkManager.js';
-import { addGroup } from './groupManager.js';
+import { addGroup, getGroupDragPosition, updateGroupPosition } from './groupManager.js';
+import { moveBookmark } from './bookmarkManager.js';
 import { updateSearchBarPositionSilent } from './searchBarManager.js';
 
 let dragState = {
@@ -15,217 +14,154 @@ let dragState = {
   sourceElement: null
 };
 
-let reorderState = {
-  active: false,
-  groupId: null,
-  bookmarkId: null,
-  clone: null,
-  element: null
-};
+let dropTarget = null;
 
 export function startDragGroup(e, groupId, groupElement) {
-  if (dragState.active) return;
+  if (e.button !== 0 || dragState.active) return;
   const group = groups.find(g => g.id === groupId);
   if (!group || group.locked) return;
   dragState.active = true;
   dragState.type = 'group';
   dragState.groupId = groupId;
-  dragState.startX = e.clientX;
-  dragState.startY = e.clientY;
-  dragState.originalLeft = group.left;
-  dragState.originalTop = group.top;
   dragState.sourceElement = groupElement;
+  const { clientX, clientY } = e;
+  const { left, top } = group;
+  let position = { left, top };
   groupElement.classList.add('dragging');
-  groupElement.style.transition = 'none';
   document.body.style.cursor = 'grabbing';
-  window.addEventListener('mousemove', onDragMove);
-  window.addEventListener('mouseup', onDragEnd);
-}
 
-function onDragMove(e) {
-  if (!dragState.active) return;
-  if (dragState.type === 'group') {
-    const dx = e.clientX - dragState.startX;
-    const dy = e.clientY - dragState.startY;
-    const newLeft = dragState.originalLeft + dx;
-    const newTop = dragState.originalTop + dy;
-    updateGroupPositionSilent(dragState.groupId, newLeft, newTop);
-    if (dragState.sourceElement) {
-      const group = groups.find(g => g.id === dragState.groupId);
-      if (group) {
-        dragState.sourceElement.style.left = group.left + 'px';
-        dragState.sourceElement.style.top = group.top + 'px';
-      }
+  const move = event => {
+    position = getGroupDragPosition(left + event.clientX - clientX, top + event.clientY - clientY);
+    groupElement.style.left = `${position.left}px`;
+    groupElement.style.top = `${position.top}px`;
+    window.addParticleTrail?.(event.clientX, event.clientY);
+  };
+  const finish = commit => {
+    window.removeEventListener('mousemove', move);
+    window.removeEventListener('mouseup', release);
+    window.removeEventListener('blur', cancel);
+    window.removeEventListener('keydown', onKeyDown);
+    groupElement.classList.remove('dragging');
+    document.body.style.cursor = '';
+    dragState.active = false;
+    if (commit) {
+      updateGroupPosition(groupId, position.left, position.top);
+    } else {
+      groupElement.style.left = `${left}px`;
+      groupElement.style.top = `${top}px`;
     }
-    window.addParticleTrail?.(e.clientX, e.clientY);
-  }
-}
-
-function onDragEnd(e) {
-  if (!dragState.active) return;
-  if (dragState.type === 'group') {
-    if (dragState.sourceElement) {
-      dragState.sourceElement.classList.remove('dragging');
-      dragState.sourceElement.style.transition = '';
-    }
-    notifyStateChanged();
-  }
-  dragState.active = false;
-  document.body.style.cursor = '';
-  window.removeEventListener('mousemove', onDragMove);
-  window.removeEventListener('mouseup', onDragEnd);
+  };
+  const release = event => {
+    if (event.button !== 0) return;
+    if (event.clientX !== clientX || event.clientY !== clientY) move(event);
+    else position = { left, top };
+    if (position.left === left && position.top === top) finish(false);
+    else finish(true);
+  };
+  const cancel = () => finish(false);
+  const onKeyDown = event => {
+    if (event.key === 'Escape') cancel();
+  };
+  window.addEventListener('mousemove', move);
+  window.addEventListener('mouseup', release);
+  window.addEventListener('blur', cancel);
+  window.addEventListener('keydown', onKeyDown);
 }
 
 export function startDragBookmark(e, bookmarkElement, groupId, bookmarkId) {
-  if (dragState.active || reorderState.active) return;
-  const group = groups.find(g => g.id === groupId);
-  const bookmark = group?.bookmarks.find(b => b.id === bookmarkId);
-  if (!bookmark) return;
-  
+  if (dragState.active) return;
+  const clone = document.createElement('div');
+  clone.className = 'drag-clone';
+  clone.setAttribute('aria-hidden', 'true');
+  clone.append(
+    bookmarkElement.querySelector('.bookmark-favicon').cloneNode(),
+    bookmarkElement.querySelector('.bookmark-name').cloneNode(true)
+  );
+  document.body.append(clone);
   dragState.active = true;
   dragState.type = 'bookmark';
   dragState.groupId = groupId;
   dragState.bookmarkId = bookmarkId;
   dragState.sourceElement = bookmarkElement;
-  
-  dragState.clone = document.createElement('div');
-  dragState.clone.className = 'drag-clone';
-  dragState.clone.innerHTML = `<img src="${bookmark.favicon}"> <span>${bookmark.name}</span>`;
-  dragState.clone.style.position = 'fixed';
-  dragState.clone.style.left = e.clientX + 'px';
-  dragState.clone.style.top = e.clientY + 'px';
-  document.body.appendChild(dragState.clone);
-  
+  dragState.clone = clone;
   bookmarkElement.classList.add('dragging-source');
-  
   window.addEventListener('mousemove', onBookmarkDragMove);
   window.addEventListener('mouseup', onBookmarkDragEnd);
+  window.addEventListener('blur', clearBookmarkDrag);
+  window.addEventListener('keydown', cancelBookmarkOnEscape);
+  onBookmarkDragMove(e);
+}
+
+function findDropTarget(e) {
+  const element = document.elementFromPoint(e.clientX, e.clientY);
+  const group = element?.closest('.group[data-group-id]');
+  const item = element?.closest('.bookmark-item');
+  const row = group && item && item !== dragState.sourceElement ? item : null;
+  const bounds = row?.getBoundingClientRect();
+  return {
+    group,
+    row,
+    onSource: item === dragState.sourceElement,
+    after: bounds && e.clientY >= bounds.top + bounds.height / 2,
+    free: element?.id === 'workspace' && e.clientY > 50
+  };
+}
+
+function clearDropHighlight() {
+  dropTarget?.group?.classList.remove('drop-target');
+  dropTarget?.row?.classList.remove('drop-before', 'drop-after');
 }
 
 function onBookmarkDragMove(e) {
-  if (!dragState.active || dragState.type !== 'bookmark') return;
-  if (dragState.clone) {
-    dragState.clone.style.left = e.clientX + 'px';
-    dragState.clone.style.top = e.clientY + 'px';
-  }
-  const elemUnderCursor = document.elementsFromPoint(e.clientX, e.clientY);
-  let targetGroupEl = null;
-  let targetBookmarkEl = null;
-  for (let el of elemUnderCursor) {
-    if (el.classList?.contains('group') && !el.classList.contains('todo-group')) targetGroupEl = el;
-    if (el.classList?.contains('bookmark-item')) targetBookmarkEl = el;
-  }
-  document.querySelectorAll('.group').forEach(g => g.classList.remove('drop-target'));
-  document.querySelectorAll('.bookmark-item').forEach(b => b.classList.remove('dragging-over'));
-  if (targetGroupEl) targetGroupEl.classList.add('drop-target');
-  if (targetBookmarkEl) targetBookmarkEl.classList.add('dragging-over');
+  dragState.clone.style.left = `${e.clientX}px`;
+  dragState.clone.style.top = `${e.clientY}px`;
+  clearDropHighlight();
+  dropTarget = findDropTarget(e);
+  dropTarget.group?.classList.add('drop-target');
+  dropTarget.row?.classList.add(dropTarget.after ? 'drop-after' : 'drop-before');
   window.addParticleTrail?.(e.clientX, e.clientY);
 }
 
-function onBookmarkDragEnd(e) {
-  if (!dragState.active || dragState.type !== 'bookmark') return;
-  const elemUnderCursor = document.elementsFromPoint(e.clientX, e.clientY);
-  let targetGroupEl = null;
-  let targetBookmarkEl = null;
-  for (let el of elemUnderCursor) {
-    if (el.classList?.contains('group') && !el.classList.contains('todo-group')) targetGroupEl = el;
-    if (el.classList?.contains('bookmark-item')) targetBookmarkEl = el;
-  }
-  const sourceGroup = groups.find(g => g.id === dragState.groupId);
-  const bookmark = sourceGroup?.bookmarks.find(b => b.id === dragState.bookmarkId);
-  if (bookmark) {
-    if (targetGroupEl) {
-      const targetGroupId = parseInt(targetGroupEl.getAttribute('data-group-id'));
-      const targetBookmarkId = targetBookmarkEl ? parseInt(targetBookmarkEl.getAttribute('data-bookmark-id')) : null;
-      moveBookmark(dragState.groupId, dragState.bookmarkId, targetGroupId, targetBookmarkId);
-      window.addParticleBurst?.(e.clientX, e.clientY, 12);
-    } else if (!targetGroupEl && e.clientY > 50) {
-      const newGroupId = addGroup(bookmark.name, e.clientX - 130, e.clientY - 60, 260, 140);
-      moveBookmark(dragState.groupId, dragState.bookmarkId, newGroupId);
-      window.addParticleBurst?.(e.clientX, e.clientY, 10);
-    }
-  }
-  if (dragState.clone) dragState.clone.remove();
-  document.querySelectorAll('.group').forEach(g => g.classList.remove('drop-target'));
-  document.querySelectorAll('.bookmark-item').forEach(b => b.classList.remove('dragging-over'));
-  if (sourceGroup && sourceGroup.bookmarks.length === 0 && sourceGroup.wasEverNonEmpty) {
-    cleanupEmptyGroup(sourceGroup.id);
-  }
-  if (dragState.sourceElement) {
-    dragState.sourceElement.classList.remove('dragging-source');
-  }
+function clearBookmarkDrag() {
+  clearDropHighlight();
+  dropTarget = null;
+  dragState.clone.remove();
+  dragState.clone = null;
+  dragState.sourceElement.classList.remove('dragging-source');
   dragState.active = false;
   window.removeEventListener('mousemove', onBookmarkDragMove);
   window.removeEventListener('mouseup', onBookmarkDragEnd);
+  window.removeEventListener('blur', clearBookmarkDrag);
+  window.removeEventListener('keydown', cancelBookmarkOnEscape);
 }
 
-export function startReorderBookmark(e, bookmarkElement, groupId, bookmarkId) {
-  if (reorderState.active || dragState.active) return;
-  e.preventDefault();
-  e.stopPropagation();
-  
-  const group = groups.find(g => g.id === groupId);
-  const bookmark = group?.bookmarks.find(b => b.id === bookmarkId);
-  if (!bookmark) return;
-  
-  reorderState.active = true;
-  reorderState.groupId = groupId;
-  reorderState.bookmarkId = bookmarkId;
-  reorderState.element = bookmarkElement;
-  
-  reorderState.clone = document.createElement('div');
-  reorderState.clone.className = 'drag-clone';
-  reorderState.clone.innerHTML = `<img src="${bookmark.favicon}"> <span>${bookmark.name}</span>`;
-  reorderState.clone.style.position = 'fixed';
-  reorderState.clone.style.left = e.clientX + 'px';
-  reorderState.clone.style.top = e.clientY + 'px';
-  document.body.appendChild(reorderState.clone);
-  
-  bookmarkElement.style.opacity = '0.4';
-  window.addEventListener('mousemove', onReorderMove);
-  window.addEventListener('mouseup', onReorderEnd);
+function cancelBookmarkOnEscape(e) {
+  if (e.key === 'Escape') clearBookmarkDrag();
 }
 
-function onReorderMove(e) {
-  if (!reorderState.active) return;
-  if (reorderState.clone) {
-    reorderState.clone.style.left = e.clientX + 'px';
-    reorderState.clone.style.top = e.clientY + 'px';
-  }
-  const elemUnderCursor = document.elementsFromPoint(e.clientX, e.clientY);
-  let targetBookmark = null;
-  for (let el of elemUnderCursor) {
-    if (el.classList?.contains('bookmark-item') && el !== reorderState.element) {
-      targetBookmark = el;
-      break;
+function onBookmarkDragEnd(e) {
+  if (e.button !== 0) return;
+  const { group, row, after, free, onSource } = findDropTarget(e);
+  const { groupId, bookmarkId } = dragState;
+  clearBookmarkDrag();
+  if (onSource) return;
+
+  if (group) {
+    const next = after ? row.nextElementSibling : row;
+    const insertBeforeId = next ? Number(next.dataset.bookmarkId) : null;
+    if (moveBookmark(groupId, bookmarkId, Number(group.dataset.groupId), insertBeforeId)) {
+      window.addParticleBurst?.(e.clientX, e.clientY, 12);
+    }
+  } else if (free) {
+    const source = groups.find(item => item.id === groupId);
+    const bookmark = source?.bookmarks.find(item => item.id === bookmarkId);
+    if (bookmark) {
+      const { left, top } = getGroupDragPosition(e.clientX - 130, e.clientY - 60);
+      const newGroupId = addGroup(bookmark.name, left, top, 260, 140);
+      moveBookmark(groupId, bookmarkId, newGroupId);
+      window.addParticleBurst?.(e.clientX, e.clientY, 10);
     }
   }
-  document.querySelectorAll('.bookmark-item').forEach(b => b.classList.remove('drag-over-reorder'));
-  if (targetBookmark) targetBookmark.classList.add('drag-over-reorder');
-}
-
-function onReorderEnd(e) {
-  if (!reorderState.active) return;
-  const elemUnderCursor = document.elementsFromPoint(e.clientX, e.clientY);
-  let targetBookmarkEl = null;
-  for (let el of elemUnderCursor) {
-    if (el.classList?.contains('bookmark-item') && el !== reorderState.element) {
-      targetBookmarkEl = el;
-      break;
-    }
-  }
-  if (targetBookmarkEl) {
-    const targetId = parseInt(targetBookmarkEl.getAttribute('data-bookmark-id'));
-    reorderBookmark(reorderState.groupId, reorderState.bookmarkId, targetId);
-  }
-  if (reorderState.clone) reorderState.clone.remove();
-  if (reorderState.element) {
-    reorderState.element.style.opacity = '';
-  }
-  document.querySelectorAll('.bookmark-item').forEach(b => b.classList.remove('drag-over-reorder'));
-  reorderState.active = false;
-  window.removeEventListener('mousemove', onReorderMove);
-  window.removeEventListener('mouseup', onReorderEnd);
 }
 
 // Перетаскивание заметки

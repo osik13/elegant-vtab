@@ -1,3 +1,4 @@
+import { DEFAULT_THEME } from './constants.js';
 import { 
   settings, updateSettings, notifyStateChanged, 
   groups, todoGroup, notes,
@@ -7,6 +8,10 @@ import {
   getNextNoteId, setNextNoteId
 } from './state.js';
 import { saveSettings, saveGroups, saveTodo, saveNotes } from './storage.js';
+
+export function applyTheme() {
+  document.documentElement.dataset.theme = settings.theme === 'warm-light' ? settings.theme : DEFAULT_THEME;
+}
 
 export function initSettings() {
   const settingsToggle = document.getElementById('settingsToggleBtn');
@@ -18,17 +23,20 @@ export function initSettings() {
   const importBtn = document.getElementById('importDataBtn');
   const importFileInput = document.getElementById('importFileInput');
 
-  // Скрываем выбор темы
-  const themeSection = document.querySelector('.settings-section:has(#themeSelect)');
-  if (themeSection) themeSection.style.display = 'none';
-
-  // Меняем текст лейбла прозрачности
-  const opacityLabel = document.querySelector('.settings-section label[for="opacitySlider"]');
-  if (opacityLabel) opacityLabel.textContent = 'Прозрачность объектов';
+  const themeSelect = document.getElementById('themeSelect');
+  const applyThemeBtn = document.getElementById('applyThemeBtn');
+  applyTheme();
+  applyThemeBtn.addEventListener('click', () => {
+    settings.theme = themeSelect.value;
+    saveSettings();
+    applyTheme();
+  });
 
   settingsToggle.addEventListener('click', (e) => {
     e.stopPropagation();
-    settingsPanel.classList.toggle('active');
+    if (settingsPanel.classList.toggle('active')) {
+      themeSelect.value = document.documentElement.dataset.theme;
+    }
   });
   closeSettings.addEventListener('click', () => {
     settingsPanel.classList.remove('active');

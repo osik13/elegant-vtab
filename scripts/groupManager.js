@@ -12,8 +12,7 @@ export function addGroup(title = 'Новая группа', left = null, top = n
     top,
     width,
     height,
-    bookmarks: [],
-    wasEverNonEmpty: false
+    bookmarks: []
   };
   groups.push(newGroup);
   saveGroups();
@@ -33,26 +32,19 @@ export function deleteGroup(groupId) {
   return false;
 }
 
-// Обычное обновление позиции (с уведомлением)
-export function updateGroupPosition(groupId, left, top) {
-  const group = groups.find(g => g.id === groupId);
-  if (group) {
-    group.left = Math.min(Math.max(0, left), window.innerWidth - MIN_GROUP_WIDTH);
-    group.top = Math.min(Math.max(0, top), window.innerHeight - 80);
-    saveGroups();
-    notifyStateChanged();
-  }
+export function getGroupDragPosition(left, top) {
+  return {
+    left: Math.max(0, Math.min(left, window.innerWidth - MIN_GROUP_WIDTH)),
+    top: Math.max(0, Math.min(top, window.innerHeight - 80))
+  };
 }
 
-// Тихая версия для перетаскивания (без ререндера) – ТОЛЬКО ОДИН РАЗ!
-export function updateGroupPositionSilent(groupId, left, top) {
+export function updateGroupPosition(groupId, left, top) {
   const group = groups.find(g => g.id === groupId);
-  if (group) {
-    group.left = Math.min(Math.max(0, left), window.innerWidth - MIN_GROUP_WIDTH);
-    group.top = Math.min(Math.max(0, top), window.innerHeight - 80);
-    saveGroups();
-    // notifyStateChanged НЕ вызываем – избегаем мерцания
-  }
+  if (!group || (group.left === left && group.top === top)) return;
+  Object.assign(group, getGroupDragPosition(left, top));
+  saveGroups();
+  notifyStateChanged();
 }
 
 export function updateGroupSize(groupId, width, height, left, top) {

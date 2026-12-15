@@ -76,6 +76,8 @@
   top: 50px;
   right: 0;
   width: 260px;
+  max-height: calc(100dvh - 90px);
+  overflow-y: auto;
   background: rgba(20,20,25,0.95);
   backdrop-filter: blur(16px);
   border-radius: 20px;

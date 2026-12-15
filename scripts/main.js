@@ -1,6 +1,6 @@
 import { loadAllData } from './storage.js';
 import { initParticles } from './particles.js';
-import { initSettings } from './settings.js';
+import { applyTheme, initSettings } from './settings.js';
 import { initSearch } from './search.js';
 import { initUndo } from './undo.js';
 import { groups, settings, subscribe } from './state.js';
@@ -11,6 +11,7 @@ import { initContextMenu } from './contextMenu.js';
 import { initBackgrounds } from './backgrounds.js';
 
 function fullRender() {
+  applyTheme();
   renderAllGroups();
   renderAllNotes();
   renderSearchBar();
@@ -22,9 +23,6 @@ function applyGlobalOpacity() {
   const elements = document.querySelectorAll('.group, .note, .search-bar-widget, .widget');
   elements.forEach(el => {
     el.style.setProperty('--object-opacity', String(settings.globalOpacity));
-    if (!el.classList.contains('widget')) {
-      el.style.backgroundColor = `rgba(28,28,30, ${settings.globalOpacity})`;
-    }
   });
 }
 

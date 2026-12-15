@@ -17,13 +17,3 @@
   opacity: 0;
   transition: all 0.1s ease;
 }
-.drag-over-reorder {
-  background: rgba(90,110,138,0.5);
-  transform: scale(1.01);
-}
-.search-icon-btn {
-  transition: transform 0.3s ease;
-}
-.search-icon-btn:active {
-  transform: rotate(45deg) scale(1.05);
-}

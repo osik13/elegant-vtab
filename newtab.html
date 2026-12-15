@@ -10,9 +10,9 @@
   <link rel="stylesheet" href="styles/settings.css">
   <link rel="stylesheet" href="styles/modals.css">
   <link rel="stylesheet" href="styles/animations.css">
-  <link rel="stylesheet" href="styles/themes.css">
   <link rel="stylesheet" href="styles/searchbar.css">
   <link rel="stylesheet" href="styles/widgets.css">
+  <link rel="stylesheet" href="styles/themes.css">
 </head>
 <body>
   <div class="dynamic-bg" id="dynamicBg"></div>
@@ -20,7 +20,7 @@
   <!-- Поиск -->
   <div class="search-wrapper">
     <div class="search-icon-btn" id="searchToggleBtn">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <circle cx="11" cy="11" r="8"></circle>
         <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
       </svg>
@@ -34,7 +34,7 @@
   <!-- Настройки -->
   <div class="settings-wrapper">
     <div class="settings-icon-btn" id="settingsToggleBtn">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <circle cx="12" cy="12" r="3"></circle>
         <path d="M19.4 15a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H5.78a1.65 1.65 0 0 0-1.51 1 1.65 1.65 0 0 0 .33 1.82l.07.07A10 10 0 0 0 12 17.66a10 10 0 0 0 6.18-2.59l.07-.07z"></path>
         <line x1="12" y1="2" x2="12" y2="4"></line>
@@ -53,18 +53,17 @@
         <button class="close-settings" id="closeSettingsBtn">&times;</button>
       </div>
       <div class="settings-section">
-        <label>Прозрачность групп</label>
+        <label for="opacitySlider">Прозрачность объектов</label>
         <input type="range" id="opacitySlider" min="0" max="1" step="0.01" value="0.85">
         <span class="opacity-value" id="opacityValue">0.85</span>
       </div>
       <div class="settings-section">
-        <label>Тема оформления</label>
+        <label for="themeSelect">Стиль оформления</label>
         <select id="themeSelect">
-          <option value="glass">Glassmorphism (тёмный)</option>
-          <option value="dark-minimal">Тёмный минимализм</option>
-          <option value="terminal">Терминал (зелёный)</option>
-          <option value="dark-neumorph">Тёмный неоморфизм</option>
+          <option value="glass">Текущий</option>
+          <option value="warm-light">Тёплый светлый</option>
         </select>
+        <button type="button" class="todo-toggle" id="applyThemeBtn">Применить</button>
       </div>
       <div class="settings-section">
         <label>Фон рабочего пространства</label>
