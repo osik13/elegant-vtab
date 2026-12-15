@@ -1,0 +1,29 @@
+@keyframes fadeInScale {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+.group {
+  animation: fadeInScale 0.15s ease-out;
+}
+.bookmark-item.new-bookmark {
+  animation: highlight 0.5s ease;
+}
+@keyframes highlight {
+  0% { background: rgba(255,215,0,0.4); }
+  100% { background: rgba(255,255,255,0.02); }
+}
+.bookmark-item.removing {
+  transform: scale(0.9);
+  opacity: 0;
+  transition: all 0.1s ease;
+}
+.drag-over-reorder {
+  background: rgba(90,110,138,0.5);
+  transform: scale(1.01);
+}
+.search-icon-btn {
+  transition: transform 0.3s ease;
+}
+.search-icon-btn:active {
+  transform: rotate(45deg) scale(1.05);
+}

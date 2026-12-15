@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Elegant VTab",
+  "version": "4.1.2",
+  "description": "Минималистичная стартовая страница с закладками, заметками и настраиваемыми виджетами",
+  "chrome_url_overrides": {
+    "newtab": "newtab.html"
+  },
+  "permissions": [
+    "storage",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://geocoding-api.open-meteo.com/*",
+    "https://api.open-meteo.com/*"
+  ]
+}

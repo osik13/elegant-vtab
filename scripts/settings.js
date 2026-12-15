@@ -1,0 +1,153 @@
+import { 
+  settings, updateSettings, notifyStateChanged, 
+  groups, todoGroup, notes,
+  getNextGroupId, setNextGroupId,
+  getNextBookmarkId, setNextBookmarkId,
+  getNextTaskId, setNextTaskId,
+  getNextNoteId, setNextNoteId
+} from './state.js';
+import { saveSettings, saveGroups, saveTodo, saveNotes } from './storage.js';
+
+export function initSettings() {
+  const settingsToggle = document.getElementById('settingsToggleBtn');
+  const settingsPanel = document.getElementById('settingsPanel');
+  const closeSettings = document.getElementById('closeSettingsBtn');
+  const opacitySlider = document.getElementById('opacitySlider');
+  const opacityValue = document.getElementById('opacityValue');
+  const exportBtn = document.getElementById('exportDataBtn');
+  const importBtn = document.getElementById('importDataBtn');
+  const importFileInput = document.getElementById('importFileInput');
+
+  // Скрываем выбор темы
+  const themeSection = document.querySelector('.settings-section:has(#themeSelect)');
+  if (themeSection) themeSection.style.display = 'none';
+
+  // Меняем текст лейбла прозрачности
+  const opacityLabel = document.querySelector('.settings-section label[for="opacitySlider"]');
+  if (opacityLabel) opacityLabel.textContent = 'Прозрачность объектов';
+
+  settingsToggle.addEventListener('click', (e) => {
+    e.stopPropagation();
+    settingsPanel.classList.toggle('active');
+  });
+  closeSettings.addEventListener('click', () => {
+    settingsPanel.classList.remove('active');
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!settingsPanel.contains(e.target) && !settingsToggle.contains(e.target)) {
+      settingsPanel.classList.remove('active');
+    }
+  });
+
+  opacitySlider.value = settings.globalOpacity;
+  opacityValue.textContent = settings.globalOpacity;
+  opacitySlider.addEventListener('input', (e) => {
+    const val = parseFloat(e.target.value);
+    settings.globalOpacity = val;
+    opacityValue.textContent = val;
+    saveSettings();
+    notifyStateChanged();
+  });
+
+  exportBtn.addEventListener('click', exportData);
+  importBtn.addEventListener('click', () => importFileInput.click());
+  importFileInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (evt) => importData(evt.target.result);
+    reader.readAsText(file);
+    importFileInput.value = '';
+  });
+}
+
+function exportData() {
+  const exportData = {
+    groups: groups,
+    notes: notes,
+    todoGroup: todoGroup,
+    nextGroupId: getNextGroupId(),
+    nextBookmarkId: getNextBookmarkId(),
+    nextNoteId: getNextNoteId(),
+    nextTaskId: getNextTaskId(),
+    version: "2.1",
+    settings: settings // сохраняем все настройки включая showSearchBar
+  };
+  const dataStr = JSON.stringify(exportData, null, 2);
+  const blob = new Blob([dataStr], {type: "application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `newtab_backup_${new Date().toISOString().slice(0,19)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importData(jsonStr) {
+  try {
+    const imported = JSON.parse(jsonStr);
+    if (imported.groups && Array.isArray(imported.groups)) {
+      imported.groups.forEach(g => {
+        const newId = getNextGroupId();
+        setNextGroupId(newId + 1);
+        const newGroup = {
+          ...g,
+          id: newId,
+          bookmarks: g.bookmarks.map(b => {
+            const newBmId = getNextBookmarkId();
+            setNextBookmarkId(newBmId + 1);
+            return { ...b, id: newBmId };
+          })
+        };
+        groups.push(newGroup);
+      });
+    }
+    if (imported.notes && Array.isArray(imported.notes)) {
+      imported.notes.forEach(n => {
+        const newId = getNextNoteId();
+        setNextNoteId(newId + 1);
+        const newNote = {
+          ...n,
+          id: newId
+        };
+        notes.push(newNote);
+      });
+    }
+    if (imported.todoGroup && imported.todoGroup.tasks) {
+      imported.todoGroup.tasks.forEach(task => {
+        const newTaskId = getNextTaskId();
+        setNextTaskId(newTaskId + 1);
+        todoGroup.tasks.push({
+          id: newTaskId,
+          text: task.text,
+          done: task.done || false
+        });
+      });
+    }
+    // Импортируем настройки, если есть
+    if (imported.settings) {
+      updateSettings(imported.settings);
+    }
+    // Обновляем счётчики, если импортированные значения больше текущих
+    if (imported.nextGroupId && imported.nextGroupId > getNextGroupId()) {
+      setNextGroupId(imported.nextGroupId);
+    }
+    if (imported.nextBookmarkId && imported.nextBookmarkId > getNextBookmarkId()) {
+      setNextBookmarkId(imported.nextBookmarkId);
+    }
+    if (imported.nextNoteId && imported.nextNoteId > getNextNoteId()) {
+      setNextNoteId(imported.nextNoteId);
+    }
+    if (imported.nextTaskId && imported.nextTaskId > getNextTaskId()) {
+      setNextTaskId(imported.nextTaskId);
+    }
+    saveGroups();
+    saveNotes();
+    saveTodo();
+    notifyStateChanged();
+    alert("Данные успешно добавлены!");
+  } catch(err) {
+    alert("Ошибка при импорте: " + err.message);
+  }
+}

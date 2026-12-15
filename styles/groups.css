@@ -1,0 +1,248 @@
+.group {
+  position: absolute;
+  min-width: 200px;
+  min-height: 120px;
+  background: rgba(28,28,30,0.85);
+  backdrop-filter: blur(var(--group-blur, 16px));
+  border-radius: 20px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+  border: 1px solid rgba(255,255,255,0.08);
+  cursor: grab;
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+}
+.group:active { cursor: grabbing; }
+.group.selected {
+  outline: 2px solid #4a4a5a;
+  outline-offset: 2px;
+}
+.group.dragging {
+  opacity: 0.9;
+  backdrop-filter: blur(26px);
+  box-shadow: 0 18px 38px rgba(0,0,0,.34);
+  cursor: grabbing;
+  z-index: 1000;
+}
+.group.drop-target {
+  border: 2px solid #5a6e8a;
+  box-shadow: 0 0 0 2px rgba(90,110,138,0.3);
+}
+
+.group-header {
+  padding: 12px 16px;
+  background: rgba(40,40,45,0.9);
+  border-radius: 20px 20px 0 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: grab;
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+.group-header:active { cursor: grabbing; }
+
+.group-title {
+  font-weight: 600;
+  font-size: 1rem;
+  color: #eee;
+  background: transparent;
+  border: none;
+  outline: none;
+  padding: 4px 0;
+  width: 70%;
+  cursor: text;
+}
+.group-title:focus { border-bottom: 1px solid #aaa; }
+
+.group-actions {
+  display: flex;
+  gap: 10px;
+}
+.group-actions button {
+  background: none;
+  border: none;
+  color: #aaa;
+  cursor: pointer;
+  font-size: 0.9rem;
+  transition: 0.2s;
+}
+.group-actions button:hover { color: white; }
+.delete-group-btn:hover { color: #ff8a7a; }
+
+.bookmarks-list {
+  padding: 8px 0 12px;
+  flex: 1;
+  overflow-y: auto;
+  max-height: none;
+}
+
+.bookmark-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 16px;
+  margin: 4px 8px;
+  border-radius: 12px;
+  cursor: grab;
+  transition: background 0.15s, transform 0.1s, opacity 0.15s;
+  background: rgba(255,255,255,0.02);
+}
+.bookmark-item:active { cursor: grabbing; }
+.bookmark-item.dragging-source {
+  opacity: 0.4;
+  transform: scale(0.96);
+}
+.bookmark-item.selected {
+  background: rgba(90,110,138,0.3);
+  outline: 1px solid #5a6e8a;
+}
+.bookmark-item:hover { background: rgba(255,255,255,0.08); }
+
+.bookmark-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.bookmark-favicon { width: 18px; height: 18px; }
+.bookmark-name {
+  font-size: 0.85rem;
+  color: #ddd;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bookmark-delete, .bookmark-edit {
+  background: none;
+  border: none;
+  color: #777;
+  cursor: pointer;
+  font-size: 0.7rem;
+  opacity: 0;
+  transition: opacity 0.2s;
+  margin: 0 2px;
+}
+.bookmark-item:hover .bookmark-delete,
+.bookmark-item:hover .bookmark-edit {
+  opacity: 1;
+}
+.bookmark-delete:hover { color: #ff8a7a; }
+.bookmark-edit:hover { color: white; }
+
+.bookmark-drag-handle {
+  background: none;
+  border: none;
+  color: #777;
+  cursor: grab;
+  font-size: 1rem;
+  padding: 0 4px;
+  margin-left: 4px;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.bookmark-item:hover .bookmark-drag-handle {
+  opacity: 0.7;
+}
+.bookmark-drag-handle:active { cursor: grabbing; }
+.bookmark-drag-handle:hover { color: white; }
+
+.resize-zone {
+  position: absolute;
+  z-index: 20;
+  pointer-events: auto;
+}
+.zone-nw { top: -5px; left: -5px; width: 15px; height: 15px; cursor: nw-resize; }
+.zone-n { top: -5px; left: 20px; right: 20px; height: 10px; cursor: n-resize; }
+.zone-ne { top: -5px; right: -5px; width: 15px; height: 15px; cursor: ne-resize; }
+.zone-e { top: 20px; right: -5px; bottom: 20px; width: 10px; cursor: e-resize; }
+.zone-se { bottom: -5px; right: -5px; width: 15px; height: 15px; cursor: se-resize; }
+.zone-s { bottom: -5px; left: 20px; right: 20px; height: 10px; cursor: s-resize; }
+.zone-sw { bottom: -5px; left: -5px; width: 15px; height: 15px; cursor: sw-resize; }
+.zone-w { top: 20px; left: -5px; bottom: 20px; width: 10px; cursor: w-resize; }
+
+.drag-clone {
+  position: fixed;
+  z-index: 9999;
+  background: rgba(40,40,50,0.95);
+  backdrop-filter: blur(12px);
+  border-radius: 12px;
+  padding: 8px 16px;
+  display: flex;
+  gap: 10px;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.5);
+  border: 1px solid rgba(255,255,255,0.2);
+  pointer-events: none;
+  color: white;
+  white-space: nowrap;
+}
+.drag-clone img { width: 18px; height: 18px; }
+
+.hidden-by-search { display: none !important; }
+
+.note {
+  position: absolute;
+  background: rgba(28,28,30,0.85);
+  backdrop-filter: blur(12px);
+  border-radius: 16px;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+  border: 1px solid rgba(255,255,255,0.1);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  cursor: grab;
+}
+.note:active { cursor: grabbing; }
+.note.dragging {
+  opacity: 0.9;
+  backdrop-filter: blur(26px);
+  box-shadow: 0 18px 38px rgba(0,0,0,.34);
+  cursor: grabbing;
+  z-index: 1000;
+}
+
+.note-header {
+  padding: 8px 12px;
+  background: rgba(40,40,45,0.9);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: grab;
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+.note-header:active { cursor: grabbing; }
+
+.note-title {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: #eee;
+  background: transparent;
+  border: none;
+  outline: none;
+  width: 80%;
+  cursor: text;
+}
+.note-delete {
+  background: none;
+  border: none;
+  color: #aaa;
+  cursor: pointer;
+  font-size: 0.8rem;
+}
+.note-delete:hover { color: #ff8a7a; }
+
+.note-textarea {
+  flex: 1;
+  background: rgba(0,0,0,0.2);
+  color: #ddd;
+  border: none;
+  padding: 12px;
+  font-family: inherit;
+  font-size: 0.85rem;
+  resize: none;
+  outline: none;
+}
+.group.selected, .note.selected {
+  z-index: 100;
+}

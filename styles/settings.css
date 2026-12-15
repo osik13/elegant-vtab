@@ -1,0 +1,204 @@
+.search-wrapper {
+  position: fixed;
+  top: 20px;
+  left: 20px;
+  z-index: 200;
+}
+.search-icon-btn, .settings-icon-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 40px;
+  background: rgba(28,28,30,0.85);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255,255,255,0.1);
+  color: white;
+  cursor: pointer;
+  transition: 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.search-icon-btn:hover, .settings-icon-btn:hover {
+  background: rgba(60,60,70,0.9);
+  transform: scale(1.05);
+}
+.settings-icon-btn:hover {
+  transform: scale(1.05) rotate(30deg);
+}
+.search-expanded {
+  position: absolute;
+  top: 0;
+  left: 0;
+  background: rgba(28,28,30,0.95);
+  backdrop-filter: blur(12px);
+  border-radius: 40px;
+  padding: 0 16px;
+  display: none;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid rgba(255,255,255,0.2);
+  width: 280px;
+  height: 44px;
+}
+.search-expanded.active {
+  display: flex;
+}
+.search-expanded input {
+  background: transparent;
+  border: none;
+  color: white;
+  font-size: 0.9rem;
+  outline: none;
+  width: 100%;
+}
+.search-expanded input::placeholder {
+  color: #aaa;
+}
+.clear-search {
+  background: none;
+  border: none;
+  color: #aaa;
+  cursor: pointer;
+  font-size: 0.8rem;
+  display: none;
+}
+.clear-search.visible {
+  display: block;
+}
+.settings-wrapper {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 200;
+}
+.settings-panel {
+  position: absolute;
+  top: 50px;
+  right: 0;
+  width: 260px;
+  background: rgba(20,20,25,0.95);
+  backdrop-filter: blur(16px);
+  border-radius: 20px;
+  padding: 16px;
+  border: 1px solid rgba(255,255,255,0.15);
+  display: none;
+  flex-direction: column;
+  gap: 16px;
+  z-index: 201;
+}
+.settings-panel.active {
+  display: flex;
+}
+.settings-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: white;
+}
+.settings-header h3 {
+  font-size: 1rem;
+}
+.close-settings {
+  background: none;
+  border: none;
+  color: #aaa;
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+.close-settings:hover {
+  color: white;
+}
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.settings-section label {
+  color: #ddd;
+  font-size: 0.8rem;
+}
+.settings-section input[type="range"] {
+  width: 100%;
+  cursor: pointer;
+  background: #3a3a3a;
+  height: 4px;
+  border-radius: 5px;
+}
+.opacity-value {
+  color: #ddd;
+  font-size: 0.8rem;
+}
+.settings-section select {
+  background: #2a2a2a;
+  border: 1px solid #555;
+  border-radius: 12px;
+  padding: 8px;
+  color: white;
+  outline: none;
+}
+.todo-toggle {
+  background: #3a3a3a;
+  border: none;
+  border-radius: 40px;
+  padding: 8px;
+  color: white;
+  cursor: pointer;
+  margin-top: 5px;
+}
+.todo-toggle:hover {
+  background: #555;
+}
+.add-group-btn {
+  position: fixed;
+  bottom: 30px;
+  right: 30px;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: rgba(40,40,45,0.9);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255,255,255,0.15);
+  color: white;
+  font-size: 28px;
+  cursor: pointer;
+  z-index: 2000;
+  transition: 0.2s;
+}
+.add-group-btn:hover {
+  background: rgba(60,60,70,0.9);
+  transform: scale(1.05);
+}
+.add-note-btn {
+  position: fixed;
+  bottom: 30px;
+  right: 100px;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: rgba(40,40,45,0.9);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255,255,255,0.15);
+  color: white;
+  font-size: 28px;
+  cursor: pointer;
+  z-index: 2000;
+  transition: 0.2s;
+}
+.add-note-btn:hover {
+  background: rgba(60,60,70,0.9);
+  transform: scale(1.05);
+}
+.add-note-btn svg {
+  width: 22px;
+  height: 22px;
+  stroke: white;
+  transition: transform 0.2s ease;
+}
+
+.add-note-btn:hover svg {
+  transform: scale(1.05);
+}
+
+.add-note-btn:active svg {
+  transform: rotate(10deg) scale(0.95);
+}
