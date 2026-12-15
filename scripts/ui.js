@@ -340,6 +340,7 @@ function createNoteElement(note) {
   
   const textarea = document.createElement('textarea');
   textarea.className = 'note-textarea';
+  textarea.spellcheck = true;
   textarea.value = note.text;
   textarea.addEventListener('input', (e) => {
     updateNoteText(note.id, e.target.value);

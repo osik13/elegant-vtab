@@ -260,6 +260,7 @@
 .note-delete:hover { color: #ff8a7a; }
 
 .note-textarea {
+  user-select: text;
   flex: 1;
   min-height: 0;
   background: rgba(0,0,0,0.2);
